@@ -108,7 +108,7 @@ foreach ($k in $run.Keys) { if (-not $run[$k].WaitForExit(90000)) { $run[$k].Kil
 
 ## Updates via GitHub
 
-Staat aan sinds 1.18.3. Broncode en updates staan samen in de openbare repo `roos-works/command-wheel`. Gebruik nooit de repo's van RSH.
+Staat aan sinds 1.18.3; bijwerken van 1.18.3 naar 1.18.4 is door de eigenaar getest en werkt. Broncode en updates staan samen in de openbare repo `roos-works/command-wheel`. Gebruik nooit de repo's van RSH.
 
 - `updates\`: alleen `version.json` en de nieuwste exe. Dit is wat de app ophaalt.
 - `README.md`: voorpagina op GitHub met de downloadlink.
@@ -150,6 +150,5 @@ De tekst is door Claude opgesteld en niet juridisch nagekeken.
 
 ## Nog open
 
-- **Updates:** het bijwerken van een geinstalleerde versie naar een nieuwere is met het echte adres nog niet geprobeerd.
 - **.NET 10:** .NET 8 krijgt sinds november 2026 geen beveiligingsupdates meer. Zorg bij het overstappen dat gebruikers eerst de
   .NET 10 Desktop Runtime hebben, anders start de app na de update niet.
