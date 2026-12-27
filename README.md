@@ -1,0 +1,25 @@
+# Roos Works Command Wheel
+
+Een selectiewiel voor Windows dat je met een sneltoets opent. Kies een knop om een command in PowerShell of cmd te
+plakken of te typen, een website te openen of een programma te starten.
+
+*A radial menu for Windows: press a hotkey to paste commands, open websites or start programs. The app is available in English.*
+
+<!-- download -->
+**[Download Roos Works Command Wheel 1.18.3](https://github.com/roos-works/command-wheel/raw/main/updates/Roos-Works-Command-Wheel-1.18.3.exe)**
+
+## Installeren
+
+1. Download de exe hierboven en start hem.
+2. Kies **Installeren**.
+
+Je hebt Windows en de [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0) (x64) nodig.
+
+De exe is niet digitaal ondertekend. Windows kan daarom een waarschuwing van SmartScreen tonen.
+
+## Updates
+
+De app kijkt na het opstarten en daarna elke 24 uur in deze repo of er een nieuwe versie is. Er wordt altijd eerst gevraagd
+of je wilt bijwerken.
+
+Wat er per versie verandert staat in [CHANGELOG.md](CHANGELOG.md). Op het gebruik is [LICENSE.txt](LICENSE.txt) van toepassing.

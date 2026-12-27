@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AssemblyName>Roos Works Command Wheel</AssemblyName>
+    <RootNamespace>CommandWiel</RootNamespace>
+    <StartupObject>CommandWiel.Program</StartupObject>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>wheel.ico</ApplicationIcon>
+    <Version>1.18.3</Version>
+    <!-- Eén exe, zonder ingebouwde runtime (vereist .NET 8 Desktop Runtime of nieuwer) -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <RollForward>Major</RollForward>
+    <EnableSingleFileAnalyzer>false</EnableSingleFileAnalyzer>
+    <_RequiresILLinkPack>false</_RequiresILLinkPack>
+    <DebugType>none</DebugType>
+    <Product>Roos Works Command Wheel</Product>
+    <Company>Roos Works</Company>
+    <Copyright>Copyright © 2026 Roos Works</Copyright>
+    <Description>Radiaal selectiewiel om veelgebruikte commands in PowerShell/cmd te plakken.</Description>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <!-- DPI-instellingen staan bewust in app.manifest (nodig voor WPF); deze waarschuwing geldt alleen voor WinForms. -->
+    <NoWarn>$(NoWarn);WFAC010</NoWarn>
+  </PropertyGroup>
+
+  <!-- Hulpprogramma voor de vertalingen: hoort niet bij de app. -->
+  <ItemGroup>
+    <Compile Remove="tools\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="wheel.ico" LogicalName="wheel.ico" />
+    <EmbeddedResource Include="..\LICENSE.txt" LogicalName="LICENSE.txt" />
+    <EmbeddedResource Include="..\CHANGELOG.md" LogicalName="CHANGELOG.md" />
+    <!-- Schermafbeeldingen van de handleiding; opnieuw te maken met de optie render-guide (zie CLAUDE.md). -->
+    <EmbeddedResource Include="talen\*.json" LogicalName="talen/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="guide\*.png" LogicalName="guide/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,82 @@
+using System;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Windows;
+using System.Windows.Interop;
+
+namespace CommandWiel;
+
+/// <summary>
+/// Ontwikkelhulp: "--selftest-language &lt;bestand&gt;" kiest in het instellingenvenster andere talen en slaat echt op.
+/// Werkt alleen met COMMANDWIEL_TEST_ROOT, zodat de instellingen van de gebruiker niet geraakt worden. De vensters zijn doorzichtig.
+/// </summary>
+internal static class LanguageSelfTest
+{
+    [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
+    [DllImport("user32.dll")] static extern int SetWindowLong(IntPtr h, int i, int v);
+    [DllImport("user32.dll")] static extern bool SetLayeredWindowAttributes(IntPtr h, uint key, byte alpha, uint flags);
+
+    public static int Run(string outFile)
+    {
+        var log = new StringBuilder();
+        bool ok = true;
+        void Check(string what, bool cond, string detail = "") { log.AppendLine($"{(cond ? "OK  " : "MIS ")}  {what}  {detail}"); ok &= cond; }
+        try { RunChecks(Check); }
+        catch (Exception ex) { log.AppendLine("FOUT  " + ex); ok = false; }
+        File.WriteAllText(outFile, log.ToString());
+        return ok ? 0 : 1;
+    }
+
+    static void RunChecks(Action<string, bool, string> check)
+    {
+        EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent, new RoutedEventHandler((s, _) =>
+        {
+            var h = new WindowInteropHelper((Window)s).Handle;
+            SetWindowLong(h, -20, GetWindowLong(h, -20) | 0x80000);
+            SetLayeredWindowAttributes(h, 0, 0, 2);
+        }));
+
+        check("Onbekende taal in het bestand volgt Windows", L.Resolve("xx") == L.Resolve(L.FollowWindows), "");
+        L.Set("en");
+        check("Engels", L.T("Opslaan") == "Save" && L.F($"Versie {1}") == "Version 1", L.T("Opslaan"));
+        check("Woord met een andere betekenis", L.T("Verwijderen") == "Delete" && L.T("Verwijderen", "programma") == "Uninstall", "");
+        string missing = "bestaat niet";
+        check("Ontbrekende vertaling blijft Nederlands", L.T(missing) == missing, "");
+        check("Standaardnaam herkend in elke taal", L.IsAny("Paste clipboard", "Klembord plakken") && L.IsAny("Klembord plakken", "Klembord plakken") && !L.IsAny("Mijn knop", "Klembord plakken"), "");
+        L.Set("nl");
+
+        check("Nieuwe installatie volgt Windows", ConfigStore.LoadSettings(out bool isNew).Language == L.FollowWindows && isNew, "");
+        check("Dat blijft zo na opnieuw starten", ConfigStore.LoadSettings(out isNew).Language == L.FollowWindows && !isNew, "");
+        File.WriteAllText(ConfigStore.SettingsPath, "{ \"FontSize\": 15 }");
+        check("Instellingen van voor 1.18 blijven Nederlands", ConfigStore.LoadSettings(out _) is { Language: "nl", FontSize: 15 }, "");
+
+        var app = new App();
+        app.InitForPreview(new AppSettings { Hotkey = "Ctrl+Alt+Shift+F22", Language = "nl" }, DefaultCommands.Create());
+        app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        app.InitForSaving();
+        try
+        {
+            app.ShowSettings();
+            PreviewRenderer.Pump(300);
+            var first = app.OpenSettingsWindow!;
+            first.ShowTab(2);
+            foreach (var (index, code, title, menu) in new[] { (2, "en", "Settings", "Settings…"), (3, "urk", "Instellingen", "Instellingen…"), (1, "nl", "Instellingen", "Instellingen…") })
+            {
+                var before = app.OpenSettingsWindow!;
+                var place = (before.Left, before.Top);
+                before.TestChooseLanguage(index);
+                PreviewRenderer.Pump(500);
+                var now = app.OpenSettingsWindow;
+                check($"{code}: venster opnieuw geopend in de nieuwe taal", now != null && now != before && L.Code == code && now.Title.EndsWith(title), now?.TestState ?? "geen venster");
+                check($"{code}: zelfde plek en tabblad, niets meer te bewaren", now != null && (now.Left, now.Top) == place && now.TestState.EndsWith("tab 2 | wijzigingen False"), "");
+                check($"{code}: menu in het systeemvak", app.TrayMenuText == menu, app.TrayMenuText);
+                check($"{code}: bewaard", ConfigStore.LoadSettings(out _).Language == code, "");
+            }
+            app.OpenSettingsWindow!.Close();
+            PreviewRenderer.Pump(100);
+            check("Venster gesloten", app.OpenSettingsWindow == null, "");
+        }
+        finally { app.EndSaving(); }
+    }
+}

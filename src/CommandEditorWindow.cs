@@ -1,0 +1,1925 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+
+namespace CommandWiel;
+
+/// <summary>Grafische editor voor mappen, commands en klembordknoppen, met live voorbeeld van het wiel.</summary>
+internal sealed class CommandEditorWindow : Window
+{
+    static readonly string[] IconChoices =
+    {
+        "📡", "🌐", "📶", "🖥", "💻", "💾", "🗄", "⚙", "🔧", "🛠", "🧰", "🔐", "🔑", "🛡", "👤", "👥",
+        "📋", "📁", "📂", "🗂", "🔍", "🧪", "🚀", "⚡", "🔌", "🖨", "☁", "🔄", "⏻", "🧹", "📝", "📊",
+        "📈", "✅", "❌", "⚠", "🌍", "🏢", "📞", "✉", "🕒", "🗑", "🖱", "⌨", "🔔", "⭐", "❓", "🐞",
+    };
+
+    readonly App _app;
+    List<CommandItem> _root = new();
+    readonly TreeView _tree = new();
+    readonly Dictionary<CommandItem, TreeViewItem> _nodes = new();
+    readonly HashSet<CommandItem> _expanded = new();
+    EmptySlot? _emptySlot;
+    readonly ContentControl _detailHost = new();
+    readonly WheelControl _preview = new();
+    readonly TextBlock _ringInfo = new() { Foreground = Ui.Muted, FontSize = 12, Margin = new Thickness(0, 0, 0, 8) };
+    readonly TextBlock _breadcrumb = new() { Foreground = Brushes.White, Opacity = 0.9, FontSize = 13 };
+    readonly Button _saveButton = Ui.Btn(L.T("Opslaan"), "Primary");
+    readonly TextBlock _status = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 0, 0) };
+    Button _up = null!, _down = null!, _dup = null!, _del = null!;
+    CommandItem? _selected;
+    bool _dirty, _rebuilding;
+    TextBox? _nameBox;
+    readonly Button _undoButton = Ui.Btn(L.T("Ongedaan maken"), "", "↶"), _redoButton = Ui.Btn(L.T("Opnieuw"), "", "↷");
+
+    int Slots => _app.Settings.SlotCount;
+
+    public CommandEditorWindow(App app)
+    {
+        _app = app;
+        Ui.StyleWindow(this);
+        Title = L.F($"Roos Works Command Wheel {Setup.CurrentVersionText} – Commands bewerken");
+        Width = 1650; Height = 1025; MinWidth = 1020; MinHeight = 620;
+        WindowStartupLocation = WindowStartupLocation.CenterScreen;
+
+        var root = new Grid();
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        root.RowDefinitions.Add(new RowDefinition());
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+        var header = (StackPanel)Ui.PageHeader(L.T("Commands bewerken"),
+            L.T("Stel je wiel samen: maak mappen, voeg commands, websites en programma's toe en zie direct het resultaat."));
+        root.Children.Add(header);
+        var transfer = new StackPanel
+        {
+            Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 6, 24, 0),
+        };
+        var import = Ui.Btn(L.T("Importeren…"), "", "📥");
+        import.ToolTip = L.T("Een set commands uit een bestand laden");
+        import.Click += (_, _) => Import();
+        var export = Ui.Btn(L.T("Exporteren…"), "", "📤");
+        export.ToolTip = L.T("Deze set commands in een bestand bewaren");
+        export.Margin = new Thickness(8, 0, 0, 0);
+        export.Click += (_, _) => Export();
+        var backups = Ui.Btn(L.T("Restore"), "Primary", "🕒");
+        backups.ToolTip = L.T("Een eerder opgeslagen set terugzetten");
+        backups.Margin = new Thickness(0, 0, 8, 0);
+        backups.Click += (_, _) => RestoreBackup();
+        transfer.Children.Add(backups);
+        transfer.Children.Add(import);
+        transfer.Children.Add(export);
+        root.Children.Add(transfer);
+
+        var body = new Grid { Margin = new Thickness(24, 0, 24, 0) };
+        body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(400) });
+        body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.25, GridUnitType.Star), MinWidth = 420 });
+        body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        var treeCard = BuildTreeCard();
+        var detailCard = Ui.Card(_detailHost, new Thickness(12, 0, 12, 0));
+        var previewCard = BuildPreviewCard();
+        Grid.SetColumn(detailCard, 1);
+        Grid.SetColumn(previewCard, 2);
+        body.Children.Add(treeCard);
+        body.Children.Add(detailCard);
+        body.Children.Add(previewCard);
+        Grid.SetRow(body, 1);
+        root.Children.Add(body);
+        // Smal venster (klein laptopscherm): zonder voorbeeld en ondertitel, zodat het bewerken zelf genoeg ruimte houdt.
+        root.SizeChanged += (_, e) =>
+        {
+            bool narrow = e.NewSize.Width < 1080;
+            previewCard.Visibility = header.Children[1].Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
+            body.ColumnDefinitions[2].Width = narrow ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
+        };
+
+        var footer = Ui.WithCredit(BuildFooter());
+        Grid.SetRow(footer, 2);
+        root.Children.Add(footer);
+        Content = root;
+
+        PreviewKeyDown += OnPreviewKeyDown;
+        Closing += OnClosing;
+
+        Load(_app.Commands);
+        ProgramIcons.Loaded += OnIconLoaded;
+        Closed += (_, _) => ProgramIcons.Loaded -= OnIconLoaded;
+        _ = LoadProgramsAsync();
+    }
+
+    /// <summary>Zoekt op de achtergrond welke programma's er zijn; daarna kloppen ook de namen en "niet gevonden" in de indeling.</summary>
+    async System.Threading.Tasks.Task LoadProgramsAsync()
+    {
+        await Programs.LoadAsync(refresh: true);
+        foreach (var it in App.AllItems(_root).Where(i => i.IsProgram)) RefreshHeader(it);
+    }
+
+    void OnIconLoaded(object? sender, EventArgs e)
+    {
+        foreach (var it in App.AllItems(_root).Where(i => i.IsProgram && string.IsNullOrWhiteSpace(i.Icon))) RefreshHeader(it);
+    }
+
+    /// <summary>De soorten knoppen die je kunt toevoegen.</summary>
+    static (string Text, string Icon, string Tip, string About, Func<CommandItem> Create)[] Kinds => new (string, string, string, string, Func<CommandItem>)[]
+    {
+        (L.T("Command"), "＋", L.T("Nieuw command toevoegen"), L.T("Tekst plakken of typen in een venster"), NewCommand),
+        (L.T("Map"), "📁", L.T("Nieuwe map (submenu) toevoegen"), L.T("Submenu met eigen knoppen"), NewFolder),
+        (L.T("Klembord"), "📋", L.T("Knop die de inhoud van het klembord plakt"), L.T("Plakt of typt wat je hebt gekopieerd"), NewClipboard),
+        (L.T("Website"), "🌐", L.T("Knop die een website opent in een browser naar keuze"), L.T("Opent een adres in een browser naar keuze"), NewWebsite),
+        (L.T("Programma"), "🚀", L.T("Knop die een geïnstalleerd programma start"), L.T("Start een geïnstalleerd programma"), NewProgram),
+    };
+
+    /// <summary>Grote knop met icoon, naam en korte uitleg, voor een lege plek.</summary>
+    static Button Tile(string text, string icon, string about, bool primary)
+    {
+        var badge = new Border
+        {
+            Width = 44, Height = 44, CornerRadius = new CornerRadius(12), Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center,
+            Background = primary ? Ui.Accent : Ui.BadgeBg,
+            Child = new TextBlock
+            {
+                Text = icon, FontFamily = Ui.IconFont, FontSize = 21, Foreground = primary ? Brushes.White : Ui.Accent,
+                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+            },
+        };
+        var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        words.Children.Add(new TextBlock { Text = text, FontSize = 15, FontWeight = FontWeights.SemiBold });
+        words.Children.Add(new TextBlock { Text = about, FontSize = 12, Foreground = Ui.Muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) });
+        var row = new DockPanel();
+        DockPanel.SetDock(badge, Dock.Left);
+        row.Children.Add(badge);
+        row.Children.Add(words);
+        var b = new Button { Content = row, Style = (Style)Application.Current.FindResource("Tile"), Height = 88, Margin = new Thickness(0, 0, 12, 12) };
+        System.Windows.Automation.AutomationProperties.SetName(b, text);
+        System.Windows.Automation.AutomationProperties.SetHelpText(b, about);
+        return b;
+    }
+
+    // ---- Opbouw ---------------------------------------------------------------
+
+    UIElement BuildTreeCard()
+    {
+        var dock = new DockPanel();
+
+        var top = new StackPanel();
+        DockPanel.SetDock(top, Dock.Top);
+        top.Children.Add(Ui.CardTitle(L.T("Indeling"), "🗂"));
+        top.Children.Add(_ringInfo);
+        var how = Ui.Help(L.T("Klik op een lege plek om er iets neer te zetten."));
+        how.Margin = new Thickness(0, -4, 0, 10);
+        top.Children.Add(how);
+        dock.Children.Add(top);
+
+        var bottom = new Grid { Margin = new Thickness(0, 10, 0, 0) };
+        for (int i = 0; i < 4; i++) bottom.ColumnDefinitions.Add(new ColumnDefinition { Width = i == 3 ? new GridLength(1, GridUnitType.Star) : GridLength.Auto });
+        _up = Ui.Btn("", "", "▲"); _up.ToolTip = L.T("Eén plek eerder in het wiel (ook naar een leeg vak)"); _up.Click += (_, _) => Move(-1);
+        _down = Ui.Btn("", "", "▼"); _down.ToolTip = L.T("Eén plek later in het wiel (ook naar een leeg vak)"); _down.Click += (_, _) => Move(1);
+        _down.Margin = new Thickness(6, 0, 0, 0);
+        _dup = Ui.Btn(L.T("Dupliceren")); _dup.Margin = new Thickness(6, 0, 0, 0); _dup.Click += (_, _) => Duplicate();
+        _del = Ui.Btn(L.T("Verwijderen"), "Danger"); _del.HorizontalAlignment = HorizontalAlignment.Right; _del.Click += (_, _) => Delete();
+        Grid.SetColumn(_down, 1); Grid.SetColumn(_dup, 2); Grid.SetColumn(_del, 3);
+        bottom.Children.Add(_up); bottom.Children.Add(_down); bottom.Children.Add(_dup); bottom.Children.Add(_del);
+        DockPanel.SetDock(bottom, Dock.Bottom);
+        dock.Children.Add(bottom);
+
+        ScrollViewer.SetHorizontalScrollBarVisibility(_tree, ScrollBarVisibility.Disabled);
+        _tree.SelectedItemChanged += (_, _) =>
+        {
+            if (_rebuilding) return;
+            var tag = (_tree.SelectedItem as TreeViewItem)?.Tag;
+            _selected = tag as CommandItem;
+            _emptySlot = tag as EmptySlot;
+            RememberPath();
+            ShowDetail();
+            RefreshPreview();
+            UpdateButtons();
+        };
+        dock.Children.Add(_tree);
+
+        return Ui.Card(dock, new Thickness(0));
+    }
+
+
+    /// <summary>Alleen voor de --render ontwikkelmodus: de kaart Indeling, tot deze hoogte.</summary>
+    internal Rect TreeBounds(double height)
+    {
+        var card = (FrameworkElement)((FrameworkElement)_tree.Parent).Parent;
+        return new Rect(card.TranslatePoint(new Point(0, 0), (UIElement)Content), new Size(card.ActualWidth, height));
+    }
+
+    UIElement BuildPreviewCard()
+    {
+        var dock = new DockPanel();
+        var title = Ui.CardTitle(L.T("Voorbeeld"), "🎯");
+        DockPanel.SetDock(title, Dock.Top);
+        dock.Children.Add(title);
+        var help = Ui.Help(L.T("Klik op een knop om hem te bewerken, op een lege plek om er iets neer te zetten, " +
+                           "of in het midden om een map omhoog te gaan."));
+        help.Margin = new Thickness(0, 8, 0, 0);
+        DockPanel.SetDock(help, Dock.Bottom);
+        dock.Children.Add(help);
+
+        var stage = new Grid();
+        stage.Children.Add(new Border
+        {
+            CornerRadius = new CornerRadius(10),
+            Background = new LinearGradientBrush(Color.FromRgb(0x1E, 0x3A, 0x5F), Color.FromRgb(0x4A, 0x3B, 0x6B), 35),
+        });
+        _breadcrumb.Margin = new Thickness(14, 10, 14, 0);
+        _breadcrumb.VerticalAlignment = VerticalAlignment.Top;
+        stage.Children.Add(_breadcrumb);
+        stage.Children.Add(new Viewbox
+        {
+            Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly, Margin = new Thickness(14, 36, 14, 14),
+            Child = _preview,
+        });
+        _preview.Cursor = Cursors.Hand;
+        _preview.MouseLeftButtonUp += OnPreviewClick;
+        dock.Children.Add(stage);
+        return Ui.Card(dock, new Thickness(0));
+    }
+
+    UIElement BuildFooter()
+    {
+        var bar = new DockPanel { Margin = new Thickness(24, 12, 24, 18), LastChildFill = false };
+        var defaults = Ui.Btn(L.T("Resetten naar standaard"), "", "↺");
+        defaults.ToolTip = L.T("Vervang alles door de standaardset commands");
+        defaults.Click += (_, _) =>
+        {
+            if (Dialog.Confirm(this, L.T("Resetten naar standaard?"), L.T("Alle huidige commands worden vervangen door de standaardset. Je huidige set blijft in gebruik tot je op Opslaan klikt."), L.T("Resetten"), danger: true))
+            {
+                Load(DefaultCommands.Create(), undoable: true);
+                MarkDirty();
+            }
+        };
+        DockPanel.SetDock(defaults, Dock.Left);
+        bar.Children.Add(defaults);
+        _undoButton.ToolTip = L.T("Laatste wijziging ongedaan maken (Ctrl+Z)");
+        _undoButton.Click += (_, _) => Undo();
+        _redoButton.ToolTip = L.T("Ongedaan gemaakte wijziging opnieuw uitvoeren (Ctrl+Y)");
+        _redoButton.Click += (_, _) => Redo();
+        foreach (var b in new[] { _undoButton, _redoButton })
+        {
+            b.Margin = new Thickness(8, 0, 0, 0);
+            DockPanel.SetDock(b, Dock.Left);
+            bar.Children.Add(b);
+        }
+        DockPanel.SetDock(_status, Dock.Left);
+        bar.Children.Add(_status);
+
+        var save = _saveButton;
+        save.MinWidth = 110;
+        save.IsEnabled = false;
+        save.Click += (_, _) => Save();
+        var close = Ui.Btn(L.T("Sluiten"));
+        close.MinWidth = 100;
+        close.Margin = new Thickness(0, 0, 8, 0);
+        close.Click += (_, _) => Close();
+        DockPanel.SetDock(save, Dock.Right);
+        DockPanel.SetDock(close, Dock.Right);
+        bar.Children.Add(save);
+        bar.Children.Add(close);
+        return bar;
+    }
+
+    // ---- Model ------------------------------------------------------------------
+
+    /// <param name="undoable">true = de vorige indeling is met Ongedaan maken terug te halen (importeren, back-up, standaardset).</param>
+    void Load(IEnumerable<CommandItem> items, bool undoable = false)
+    {
+        _root = items.Select(i => i.DeepClone()).ToList();
+        _expanded.Clear();
+        _fresh.Clear();
+        _emptySlot = null;
+        _dirty = false;
+        if (undoable) Record();
+        else
+        {
+            _undo.Clear();
+            _redo.Clear();
+            _current = Capture();
+            _savedJson = _current.Json;
+        }
+        UpdateStatus();
+        RebuildTree(_root.FirstOrDefault(i => !i.IsPlaceholder));
+    }
+
+    // ---- Ongedaan maken -----------------------------------------------------------
+
+    /// <summary>Een eerdere indeling. Path = de plek die toen gekozen was (index per ring), om dezelfde knop weer te tonen.</summary>
+    sealed record State(string Json, List<CommandItem> Items, int[]? Path);
+
+    const int MaxUndo = 100;
+    readonly List<State> _undo = new(), _redo = new();
+    State _current = new("", new(), null);
+    string _savedJson = "";
+    int[]? _path;
+    TextBox? _typingIn;
+    DateTime _typedAt;
+    readonly Dictionary<string, TextBox> _fields = new();
+
+    State Capture() => new(JsonSerializer.Serialize(_root, ConfigStore.Json), _root.ConvertAll(i => i.DeepClone()), _path);
+
+    /// <summary>Tekstvak in de details. Ctrl+Z loopt daar ook via Ongedaan maken, dus niet via het geheugen van het tekstvak zelf.</summary>
+    TextBox Field(string key, TextBox box)
+    {
+        box.IsUndoEnabled = false;
+        _fields[key] = box;
+        return box;
+    }
+
+    /// <summary>Legt een wijziging vast. Doortypen in hetzelfde vak telt als één stap.</summary>
+    void Record()
+    {
+        var now = Capture();
+        if (now.Json == _current.Json) return;
+        var box = _fields.Values.FirstOrDefault(b => b.IsKeyboardFocused);
+        bool typing = box != null && ReferenceEquals(box, _typingIn) && DateTime.UtcNow - _typedAt < TimeSpan.FromSeconds(1.2);
+        _typingIn = box;
+        _typedAt = DateTime.UtcNow;
+        if (!typing || _undo.Count == 0)
+        {
+            _undo.Add(_current with { Path = _path });
+            if (_undo.Count > MaxUndo) _undo.RemoveAt(0);
+        }
+        _redo.Clear();
+        _current = now;
+    }
+
+    internal void Undo() => Step(_undo, _redo);
+    internal void Redo() => Step(_redo, _undo);
+
+    void Step(List<State> from, List<State> to)
+    {
+        if (from.Count == 0) return;
+        var state = from[^1];
+        from.RemoveAt(from.Count - 1);
+        to.Add(_current with { Path = _path });
+        string? field = _fields.FirstOrDefault(f => f.Value.IsKeyboardFocused).Key;
+
+        var open = _expanded.Select(PathOf).Where(p => p != null).ToList();
+        _root = state.Items.ConvertAll(i => i.DeepClone());
+        _expanded.Clear();
+        foreach (var p in open)
+            if (ItemAt(p!, out _) is { IsGroup: true } folder) _expanded.Add(folder);
+        _current = state;
+        _typingIn = null;
+        _dirty = state.Json != _savedJson;
+        UpdateStatus();
+
+        List<CommandItem>? ring = null;
+        var item = state.Path == null ? null : ItemAt(state.Path, out ring);
+        if (item is { IsPlaceholder: false }) RebuildTree(item);
+        else RebuildTree(null, ring == null ? null : new EmptySlot(ring, state.Path![^1]));
+
+        // Verder typen in hetzelfde vak moet kunnen.
+        if (field != null && _fields.TryGetValue(field, out var box))
+        {
+            box.Focus();
+            box.CaretIndex = box.Text.Length;
+        }
+        else _tree.Focus();
+    }
+
+    int[]? PathOf(CommandItem item)
+    {
+        var path = new List<int>();
+        for (CommandItem? i = item; i != null;)
+        {
+            if (ParentList(i) is not { } ring) return null;
+            path.Insert(0, ring.IndexOf(i));
+            i = OwnerOf(ring);
+        }
+        return path.ToArray();
+    }
+
+    CommandItem? ItemAt(int[] path, out List<CommandItem>? ring)
+    {
+        ring = _root;
+        for (int d = 0; ; d++)
+        {
+            var item = path[d] < ring.Count ? ring[path[d]] : CommandItem.Empty;
+            if (d == path.Length - 1) return item;
+            if (!item.IsGroup) { ring = null; return null; }
+            ring = item.Items!;
+        }
+    }
+
+    /// <summary>Onthoudt wat er gekozen is, zodat Ongedaan maken daar weer naartoe gaat.</summary>
+    void RememberPath() => _path = _selected != null ? PathOf(_selected)
+        : _emptySlot == null ? null
+        : OwnerOf(_emptySlot.Ring) is { } owner ? PathOf(owner)?.Append(_emptySlot.Index).ToArray()
+        : new[] { _emptySlot.Index };
+
+    static CommandItem NewCommand() => new() { Label = L.T("Nieuw command"), Command = "" };
+    static CommandItem NewFolder() => new() { Label = L.T("Nieuwe map"), Icon = "📁", Items = new List<CommandItem>() };
+    static CommandItem NewWebsite() => new() { Label = L.T("Website"), Icon = "🌐", Command = "", Action = CommandItem.WebsiteAction };
+    static CommandItem NewProgram() => new() { Label = L.T("Programma"), Command = "", Action = CommandItem.ProgramAction };
+    static CommandItem NewClipboard() => new() { Label = L.T("Klembord plakken"), Icon = "📋", Action = CommandItem.ClipboardAction };
+
+    List<CommandItem>? ParentList(CommandItem item) => FindParent(_root, item);
+
+    static List<CommandItem>? FindParent(List<CommandItem> list, CommandItem item)
+    {
+        if (list.Contains(item)) return list;
+        foreach (var f in list.Where(i => i.IsGroup))
+        {
+            var r = FindParent(f.Items!, item);
+            if (r != null) return r;
+        }
+        return null;
+    }
+
+    CommandItem? OwnerOf(List<CommandItem> list) => FindOwner(_root, list);
+
+    static CommandItem? FindOwner(List<CommandItem> scope, List<CommandItem> list)
+    {
+        foreach (var f in scope.Where(i => i.IsGroup))
+        {
+            if (ReferenceEquals(f.Items, list)) return f;
+            var r = FindOwner(f.Items!, list);
+            if (r != null) return r;
+        }
+        return null;
+    }
+
+    string RingName(List<CommandItem> list)
+    {
+        var parts = new List<string>();
+        var owner = OwnerOf(list);
+        while (owner != null)
+        {
+            parts.Insert(0, owner.DisplayLabel);
+            var parent = ParentList(owner);
+            owner = parent == null ? null : OwnerOf(parent);
+        }
+        return parts.Count == 0 ? L.T("Hoofdring") : L.T("Hoofdring › ") + string.Join(" › ", parts);
+    }
+
+    IEnumerable<(string Name, List<CommandItem> List)> AllRings(CommandItem? exclude)
+    {
+        yield return (RingName(_root), _root);
+        foreach (var r in Rings(_root, exclude)) yield return r;
+    }
+
+    IEnumerable<(string, List<CommandItem>)> Rings(List<CommandItem> list, CommandItem? exclude)
+    {
+        foreach (var f in list.Where(i => i.IsGroup && !ReferenceEquals(i, exclude)))
+        {
+            yield return (RingName(f.Items!), f.Items!);
+            foreach (var r in Rings(f.Items!, exclude)) yield return r;
+        }
+    }
+
+    // ---- Bewerkingen ------------------------------------------------------------
+
+    /// <summary>Voegt toe op de gekozen lege plek, of anders op de eerstvolgende vrije plek. Andere knoppen schuiven nooit op.</summary>
+    void AddItem(CommandItem item, List<CommandItem>? into = null, int? at = null)
+    {
+        List<CommandItem> target;
+        int from = 0;
+        if (into != null) { target = into; from = at ?? 0; }
+        else if (_emptySlot != null) { target = _emptySlot.Ring; from = _emptySlot.Index; }
+        else if (_selected == null) target = _root;
+        else if (_selected.IsGroup) target = _selected.Items!;
+        else { target = ParentList(_selected) ?? _root; from = target.IndexOf(_selected) + 1; }
+
+        int index = Ring.FirstFree(target, Slots, from);
+        if (index < 0)
+        {
+            Full(target, L.T(" Maak een map aan om meer commands kwijt te kunnen, of verhoog het aantal knoppen per ring in de instellingen."));
+            return;
+        }
+        Ring.Put(target, index, item);
+        _fresh[item] = JsonSerializer.Serialize(item, ConfigStore.Json);
+        MarkDirty();
+        RebuildTree(item);
+        Dispatcher.InvokeAsync(() => { _nameBox?.Focus(); _nameBox?.SelectAll(); },
+            System.Windows.Threading.DispatcherPriority.Input);
+    }
+
+    /// <summary>Net toegevoegde knoppen, met hoe ze begonnen. Tot het opslaan kun je daarbij terug naar de keuze van de soort.</summary>
+    readonly Dictionary<CommandItem, string> _fresh = new();
+    Button? _back;
+
+    /// <summary>Terug naar de keuze: maakt de plek weer leeg. Vraagt eerst om bevestiging als er al iets is ingevuld.</summary>
+    void BackToChoice(CommandItem item)
+    {
+        if (ParentList(item) is not { } ring) return;
+        if (JsonSerializer.Serialize(item, ConfigStore.Json) != _fresh.GetValueOrDefault(item) &&
+            !Dialog.Confirm(this, L.T("Terug naar de keuze?"), L.F($"Wat je bij '{item.DisplayLabel}' hebt ingevuld, vervalt."), L.T("Terug"), danger: true)) return;
+        int i = ring.IndexOf(item);
+        Ring.Clear(ring, i);
+        _fresh.Remove(item);
+        MarkDirty();
+        _dirty = _current.Json != _savedJson; // alles weer zoals het was: niets op te slaan
+        UpdateStatus();
+        RebuildTree(null, new EmptySlot(ring, i));
+        _tree.Focus();
+    }
+
+    void Delete()
+    {
+        if (_selected == null) return;
+        var list = ParentList(_selected);
+        if (list == null) return;
+        if (_selected.IsGroup && _selected.Items!.Count > 0 &&
+            !Dialog.Confirm(this, L.T("Map verwijderen?"), L.F($"De map '{_selected.DisplayLabel}' bevat {(CountAll(_selected.Items!) is 1 ? L.T("1 onderdeel. Dat wordt") : L.F($"{CountAll(_selected.Items!)} onderdelen. Die worden"))} ook verwijderd."), L.T("Verwijderen"), danger: true))
+            return;
+        int i = list.IndexOf(_selected);
+        Ring.Clear(list, i); // de andere knoppen blijven op hun plek
+        MarkDirty();
+        RebuildTree(null, new EmptySlot(list, i));
+    }
+
+    internal static int CountAll(List<CommandItem> items) => items.Where(i => !i.IsPlaceholder).Sum(i => 1 + (i.IsGroup ? CountAll(i.Items!) : 0));
+
+    void Move(int delta)
+    {
+        if (_selected == null) return;
+        var list = ParentList(_selected)!;
+        MoveToIndex(list.IndexOf(_selected) + delta);
+    }
+
+    /// <summary>Zet de gekozen knop op een andere plek in dezelfde ring; staat daar al iets, dan wisselen ze.</summary>
+    void MoveToIndex(int to)
+    {
+        if (_selected == null) return;
+        var list = ParentList(_selected)!;
+        int i = list.IndexOf(_selected);
+        if (to == i || to < 0 || to >= Math.Max(Slots, list.Count)) return;
+        Ring.Swap(list, i, to);
+        MarkDirty();
+        RebuildTree(_selected);
+    }
+
+    void Duplicate()
+    {
+        if (_selected == null) return;
+        var list = ParentList(_selected)!;
+        int free = Ring.FirstFree(list, Slots, list.IndexOf(_selected) + 1);
+        if (free < 0) { Full(list); return; }
+        var copy = _selected.DeepClone();
+        copy.Label = _selected.DisplayLabel + L.T(" (kopie)");
+        Ring.Put(list, free, copy);
+        MarkDirty();
+        RebuildTree(copy);
+    }
+
+    void MoveToRing(List<CommandItem> target)
+    {
+        if (_selected == null) return;
+        var from = ParentList(_selected)!;
+        if (ReferenceEquals(from, target)) return;
+        int free = Ring.FirstFree(target, Slots);
+        if (free < 0)
+        {
+            Full(target);
+            ShowDetail();
+            return;
+        }
+        Ring.Clear(from, from.IndexOf(_selected));
+        Ring.Put(target, free, _selected);
+        MarkDirty();
+        RebuildTree(_selected);
+    }
+
+    // ---- Boom -------------------------------------------------------------------
+
+    void RebuildTree(CommandItem? select, EmptySlot? selectSlot = null)
+    {
+        _rebuilding = true;
+        _slotNodes.Clear();
+        _tree.Items.Clear();
+        _nodes.Clear();
+        AddNodes(_tree.Items, _root);
+        _rebuilding = false;
+
+        if (select != null && _nodes.TryGetValue(select, out var node))
+        {
+            for (var p = node.Parent as TreeViewItem; p != null; p = p.Parent as TreeViewItem) p.IsExpanded = true;
+            node.IsSelected = true;
+            node.BringIntoView();
+            if (ReferenceEquals(_selected, select)) { ShowDetail(); RefreshPreview(); UpdateButtons(); }
+        }
+        else
+        {
+            _selected = null;
+            _emptySlot = null;
+            if (selectSlot != null && _slotNodes.TryGetValue(selectSlot, out var slotNode))
+            {
+                _emptySlot = selectSlot;
+                for (var p = slotNode.Parent as TreeViewItem; p != null; p = p.Parent as TreeViewItem) p.IsExpanded = true;
+                slotNode.IsSelected = true;
+                slotNode.BringIntoView();
+            }
+            ShowDetail();
+            RefreshPreview();
+            UpdateButtons();
+        }
+        RememberPath();
+    }
+
+    /// <summary>Lege plek in een ring (wordt als "(Leeg)" in de indeling getoond).</summary>
+    sealed record EmptySlot(List<CommandItem> Ring, int Index);
+
+    readonly Dictionary<EmptySlot, TreeViewItem> _slotNodes = new();
+
+    void AddNodes(ItemCollection target, List<CommandItem> ring)
+    {
+        for (int i = 0; i < Math.Max(Slots, ring.Count); i++)
+        {
+            if (!Ring.IsFree(ring, i)) { target.Add(CreateNode(ring[i])); continue; }
+            if (i >= Slots) continue; // gat buiten het zichtbare deel van de ring
+            var slot = new EmptySlot(ring, i);
+            var node = new TreeViewItem { Tag = slot, Header = BuildEmptyHeader(i) };
+            _slotNodes[slot] = node;
+            target.Add(node);
+        }
+    }
+
+    TreeViewItem CreateNode(CommandItem it)
+    {
+        var node = new TreeViewItem { Tag = it, Header = BuildHeader(it) };
+        _nodes[it] = node;
+        if (it.IsGroup)
+        {
+            AddNodes(node.Items, it.Items!);
+            // Mappen staan standaard dicht; wat de gebruiker opent blijft open.
+            node.IsExpanded = _expanded.Contains(it);
+            node.Expanded += (_, e) => { if (ReferenceEquals(e.OriginalSource, node)) _expanded.Add(it); };
+            node.Collapsed += (_, e) => { if (ReferenceEquals(e.OriginalSource, node)) _expanded.Remove(it); };
+        }
+        return node;
+    }
+
+    static Border NumberPill(int index, bool active = true) => new()
+    {
+        Background = active ? Ui.BadgeBg : Brushes.Transparent,
+        BorderBrush = active ? Brushes.Transparent : Ui.CardBorder,
+        BorderThickness = new Thickness(1),
+        CornerRadius = new CornerRadius(6),
+        MinWidth = 24, Height = 20, Margin = new Thickness(0, 0, 8, 0),
+        VerticalAlignment = VerticalAlignment.Center,
+        Child = new TextBlock
+        {
+            Text = (index + 1).ToString(), FontSize = 11.5, FontWeight = FontWeights.SemiBold,
+            Foreground = active ? Ui.Accent : Ui.Muted, HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(5, 0, 5, 1),
+        },
+    };
+
+    static object BuildEmptyHeader(int index)
+    {
+        var sp = new StackPanel { Orientation = Orientation.Horizontal, Opacity = 0.85 };
+        sp.Children.Add(NumberPill(index, active: false));
+        sp.Children.Add(new TextBlock
+        {
+            Text = L.T("(Leeg)"), Foreground = Ui.Muted, FontStyle = FontStyles.Italic, VerticalAlignment = VerticalAlignment.Center,
+        });
+        return sp;
+    }
+
+    object BuildHeader(CommandItem it)
+    {
+        var list = ParentList(it);
+        int index = list?.IndexOf(it) ?? 0;
+
+        var g = new Grid();
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(28) });
+        g.ColumnDefinitions.Add(new ColumnDefinition());
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        g.Children.Add(NumberPill(index, active: index < Slots));
+
+        string icon = !string.IsNullOrWhiteSpace(it.Icon) ? it.Icon! : KindIcon(it);
+        FrameworkElement iconView = new TextBlock
+        {
+            Text = icon, FontFamily = Ui.IconFont, FontSize = 15, VerticalAlignment = VerticalAlignment.Center,
+            Foreground = string.IsNullOrWhiteSpace(it.Icon) ? Ui.Muted : Ui.Text,
+        };
+        if (it.IsProgram && string.IsNullOrWhiteSpace(it.Icon) && ProgramIcons.Get(it.Command) is { } image)
+        {
+            iconView = new Image { Source = image, Width = 18, Height = 18, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
+            RenderOptions.SetBitmapScalingMode(iconView, BitmapScalingMode.HighQuality);
+        }
+        Grid.SetColumn(iconView, 1);
+        g.Children.Add(iconView);
+
+        var sp = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        sp.Children.Add(new TextBlock
+        {
+            Text = it.DisplayLabel, FontWeight = it.IsGroup ? FontWeights.SemiBold : FontWeights.Normal,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+        });
+        TextBlock sub;
+        if (it.IsGroup)
+            sub = new TextBlock { Text = L.F($"{Ring.Count(it.Items!)}/{Slots} knoppen"), Foreground = Ui.Muted, FontSize = 11.5 };
+        else if (it.IsClipboard)
+            sub = new TextBlock
+            {
+                Text = it.IsClipboardType
+                    ? L.F($"Typt het klembord (toetsenbord, {KeyboardEmulator.SpeedNames[(int)(it.Speed ?? TypingSpeed.Normal)]})")
+                    : L.T("Plakt de inhoud van het klembord"),
+                Foreground = Ui.Muted, FontSize = 11.5,
+            };
+        else if (Problem(it) is { } problem)
+            sub = new TextBlock { Text = problem, Foreground = Ui.Warning, FontSize = 11.5, FontStyle = FontStyles.Italic };
+        else if (it.IsProgram && Programs.IsMissing(it.Command))
+            sub = new TextBlock { Text = L.T("niet gevonden op deze pc"), Foreground = Ui.Warning, FontSize = 11.5, FontStyle = FontStyles.Italic };
+        else
+            sub = new TextBlock { Text = it.ActionText.Replace("\n", " ⏎ "), Foreground = Ui.Muted, FontSize = 11.5, FontFamily = Ui.Mono };
+        sub.TextTrimming = TextTrimming.CharacterEllipsis;
+        sp.Children.Add(sub);
+        Grid.SetColumn(sp, 2);
+        g.Children.Add(sp);
+
+        var badges = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        Grid.SetColumn(badges, 3);
+        g.Children.Add(badges);
+        if (!it.IsGroup && !string.IsNullOrWhiteSpace(it.Hotkey))
+        {
+            badges.Children.Add(new Border
+            {
+                Background = Ui.BadgeBg, CornerRadius = new CornerRadius(5), Padding = new Thickness(6, 1, 6, 2),
+                Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
+                Child = new TextBlock { Text = "⌨ " + it.Hotkey, FontSize = 11, Foreground = Ui.Accent },
+                ToolTip = L.T("Sneltoets voor dit command"),
+            });
+        }
+        if (index >= Slots)
+        {
+            var badge = new Border
+            {
+                Background = Ui.WarningBg, CornerRadius = new CornerRadius(5),
+                Padding = new Thickness(6, 1, 6, 2), Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
+                Child = new TextBlock { Text = L.T("verborgen"), FontSize = 11, Foreground = Ui.Warning },
+                ToolTip = L.F($"Deze ring toont maar {Slots} knoppen. Verhoog het aantal in de instellingen of verplaats dit item."),
+            };
+            badges.Children.Add(badge);
+        }
+        return g;
+    }
+
+    static string KindIcon(CommandItem it) => it.IsGroup ? "📁" : it.IsClipboard ? "📋" : it.IsWebsite ? "🌐" : it.IsProgram ? "🚀" : "⌨";
+
+    /// <summary>Wat er aan deze knop nog ontbreekt, of null als hij compleet is.</summary>
+    static string? Problem(CommandItem it) =>
+        it.IsWebsite ? string.IsNullOrWhiteSpace(it.Command) ? L.T("nog geen adres ingevuld") : Browsers.IsValid(it.Command) ? null : L.T("geen geldig webadres")
+        : !string.IsNullOrWhiteSpace(it.Command) ? null
+        : it.IsProgram ? L.T("nog geen programma gekozen") : L.T("nog geen command ingevuld");
+
+    void RefreshHeader(CommandItem it)
+    {
+        if (_nodes.TryGetValue(it, out var node)) node.Header = BuildHeader(it);
+        var owner = ParentList(it) is { } l ? OwnerOf(l) : null;
+        if (owner != null && _nodes.TryGetValue(owner, out var on)) on.Header = BuildHeader(owner);
+    }
+
+    void UpdateButtons()
+    {
+        bool has = _selected != null;
+        var list = has ? ParentList(_selected!) : null;
+        int i = list?.IndexOf(_selected!) ?? -1;
+        _up.IsEnabled = has && i > 0;
+        _down.IsEnabled = has && list != null && i < Math.Max(Slots, list.Count) - 1;
+        _dup.IsEnabled = has;
+        _del.IsEnabled = has;
+    }
+
+    // ---- Details ------------------------------------------------------------------
+
+    /// <summary>Laatst gekozen tabblad; blijft staan als je een andere knop aanklikt.</summary>
+    int _detailTab;
+
+    static ScrollViewer Scroll(UIElement content) => new()
+    {
+        Content = content, Foreground = Ui.Text, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(0, 0, 12, 0),
+    };
+
+    TabControl BuildTabs(params (string Title, UIElement Content)[] pages)
+    {
+        var tabs = new TabControl { Style = (Style)FindResource("SegmentTabs"), ItemContainerStyle = (Style)FindResource("SegmentTab") };
+        foreach (var (title, content) in pages)
+        {
+            var tab = new TabItem { Header = new TextBlock { Text = title, FontWeight = FontWeights.SemiBold }, Content = Scroll(content) };
+            System.Windows.Automation.AutomationProperties.SetName(tab, title);
+            tabs.Items.Add(tab);
+        }
+        tabs.SelectedIndex = Math.Min(_detailTab, pages.Length - 1);
+        tabs.SelectionChanged += (_, e) => { if (ReferenceEquals(e.OriginalSource, tabs)) _detailTab = tabs.SelectedIndex; };
+        return tabs;
+    }
+
+    void ShowDetail()
+    {
+        _nameBox = null;
+        _back = null;
+        _fields.Clear();
+        var it = _selected;
+        if (it == null && _emptySlot != null)
+        {
+            var slot = _emptySlot;
+            var ep = new StackPanel();
+            ep.Children.Add(Ui.CardTitle(L.F($"Lege plek {slot.Index + 1}"), "⬚"));
+            ep.Children.Add(Ui.Help(L.F($"Deze plek in '{RingName(slot.Ring)}' is nog leeg en staat in het wiel als \"(Leeg)\". Wat wil je hier neerzetten?")));
+            var opts = new UniformGrid { Columns = 2, Margin = new Thickness(0, 14, -12, 0) };
+            foreach (var (text, icon, _, about, create) in Kinds)
+            {
+                var b = Tile(text, icon, about, primary: text == L.T("Command"));
+                b.Click += (_, _) => AddItem(create(), slot.Ring, slot.Index);
+                opts.Children.Add(b);
+            }
+            ep.Children.Add(opts);
+            _detailHost.Content = Scroll(ep);
+            return;
+        }
+        if (it == null)
+        {
+            var empty = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 60, 0, 0) };
+            empty.Children.Add(new TextBlock { Text = "🖱", FontFamily = Ui.IconFont, FontSize = 36, HorizontalAlignment = HorizontalAlignment.Center, Foreground = Ui.Muted });
+            empty.Children.Add(new TextBlock
+            {
+                Text = L.T("Selecteer links een knop,\neen map of een lege plek."), TextAlignment = TextAlignment.Center,
+                Foreground = Ui.Muted, Margin = new Thickness(0, 10, 0, 0), HorizontalAlignment = HorizontalAlignment.Center,
+            });
+            _detailHost.Content = empty;
+            return;
+        }
+
+        // Command en klembordknop: drie tabbladen. Een map heeft weinig opties en blijft één pagina.
+        var p = new StackPanel();
+        var run = new StackPanel();
+        var where = it.IsGroup ? p : new StackPanel();
+        string type = it.IsGroup ? L.T("Map") : it.IsClipboard ? L.T("Klembordknop") : it.IsWebsite ? L.T("Website") : it.IsProgram ? L.T("Programma") : L.T("Command");
+        string typeIcon = KindIcon(it);
+        bool opens = it.IsWebsite || it.IsProgram; // opent iets, in plaats van te typen of te plakken
+
+        // Naam
+        _nameBox = Field("naam", new TextBox { Text = it.Label });
+        _nameBox.TextChanged += (_, _) => { it.Label = _nameBox.Text; Changed(it); };
+        p.Children.Add(Ui.Row(L.T("Naam"), _nameBox, labelWidth: 120));
+
+        // Icoon
+        var iconBox = Field("icoon", new TextBox { Text = it.Icon ?? "", Width = 64, FontFamily = Ui.IconFont, FontSize = 16, TextAlignment = TextAlignment.Center });
+        iconBox.TextChanged += (_, _) => { it.Icon = string.IsNullOrWhiteSpace(iconBox.Text) ? null : iconBox.Text.Trim(); Changed(it); };
+        var pick = Ui.Btn(L.T("Kies…"));
+        pick.Margin = new Thickness(8, 0, 0, 0);
+        pick.Click += (_, _) => ShowIconPicker(pick, iconBox);
+        var none = Ui.Btn("", "Ghost", "✕");
+        none.ToolTip = it.IsProgram ? L.T("Het icoon van het programma zelf gebruiken") : L.T("Geen icoon");
+        none.Margin = new Thickness(4, 0, 0, 0);
+        none.Click += (_, _) => iconBox.Text = "";
+        var iconRow = new StackPanel { Orientation = Orientation.Horizontal };
+        iconRow.Children.Add(iconBox);
+        iconRow.Children.Add(pick);
+        iconRow.Children.Add(none);
+        p.Children.Add(Ui.Row(L.T("Icoon"), iconRow, it.IsProgram ? L.T("Leeg = het icoon van het programma zelf.") : null, labelWidth: 120));
+
+        if (it.IsWebsite) AddWebsiteRows(p, it);
+        if (it.IsProgram) AddProgramRows(p, it);
+
+        if (!it.IsGroup && !it.IsClipboard && !opens)
+        {
+            var cmd = Field("command", new TextBox
+            {
+                Text = it.Command ?? "", AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, FontFamily = Ui.Mono,
+                MinHeight = 96, VerticalContentAlignment = VerticalAlignment.Top,
+            });
+            ScrollViewer.SetVerticalScrollBarVisibility(cmd, ScrollBarVisibility.Auto);
+            cmd.TextChanged += (_, _) => { it.Command = cmd.Text; Changed(it); };
+            var cursorBtn = Ui.Btn(L.T("{cursor} invoegen"), "Ghost");
+            var askBtn = AskButton(cmd);
+            var insert = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
+            insert.Children.Add(askBtn);
+            insert.Children.Add(cursorBtn);
+            cursorBtn.Click += (_, _) =>
+            {
+                int at = cmd.CaretIndex;
+                cmd.Text = cmd.Text.Insert(at, "{cursor}");
+                cmd.CaretIndex = at + "{cursor}".Length;
+                cmd.Focus();
+            };
+            var cmdStack = new StackPanel();
+            cmdStack.Children.Add(cmd);
+            cmdStack.Children.Add(insert);
+            cmdStack.Children.Add(Ui.Help(L.T("{vraag:Computernaam} vraagt eerst om die waarde; met {vraag:Poort=443} staat er al iets ingevuld. Meer velden mag, en automatisch Enter blijft werken.")));
+            cmdStack.Children.Add(Ui.Help(L.T("{cursor} zet de cursor op die plek, zodat je zelf iets kunt aanvullen (bv. mstsc /v:{cursor}). " +
+                                          "Er wordt dan nooit automatisch Enter gegeven. Meerdere regels = meerdere commands.")));
+            p.Children.Add(Ui.Row(L.T("Command"), cmdStack, labelWidth: 120));
+        }
+
+        if (it.IsClipboard)
+        {
+            var kind = new ComboBox();
+            kind.Items.Add(L.T("Klembord plakken"));
+            kind.Items.Add(L.T("Klembord typen (toetsenbord-emulatie)"));
+            kind.SelectedIndex = it.IsClipboardType ? 1 : 0;
+            kind.SelectionChanged += (_, _) =>
+            {
+                bool type = kind.SelectedIndex == 1;
+                // Standaardnaam en -icoon meeveranderen als de gebruiker die niet zelf had aangepast.
+                if (it.Label.Length == 0 || L.IsAny(it.Label, "Klembord plakken", "Klembord typen")) it.Label = type ? L.T("Klembord typen") : L.T("Klembord plakken");
+                if (it.Icon is null or "📋" or "⌨") it.Icon = type ? "⌨" : "📋";
+                it.Action = type ? CommandItem.ClipboardTypeAction : CommandItem.ClipboardAction;
+                if (type) { it.Method = null; it.Speed = null; }
+                Changed(it);
+                ShowDetail();
+            };
+            p.Children.Add(Ui.Row(L.T("Soort"), kind, it.IsClipboardType
+                ? L.T("Typt de tekst op het klembord als echte toetsaanslagen (toetsenbord-emulatie), los van je standaardinstellingen. " +
+                  "Handig voor VM-consoles, iLO/iDRAC en vensters die plakken weigeren.")
+                : L.T("Plakt de tekst die op dat moment op het klembord staat, met de plakmethode hieronder. " +
+                  "In het wiel zie je in het midden wat er geplakt gaat worden."), labelWidth: 120));
+            if (it.IsClipboardType)
+            {
+                var clipSpeed = new ComboBox();
+                foreach (var s in KeyboardEmulator.SpeedNames) clipSpeed.Items.Add(s);
+                clipSpeed.SelectedIndex = (int)(it.Speed ?? TypingSpeed.Normal);
+                clipSpeed.SelectionChanged += (_, _) =>
+                {
+                    var chosen = (TypingSpeed)clipSpeed.SelectedIndex;
+                    it.Speed = chosen == TypingSpeed.Normal ? null : chosen; // Normaal = standaard voor deze knop
+                    Changed(it);
+                };
+                run.Children.Add(Ui.Row(L.T("Typsnelheid"), clipSpeed,
+                    L.T("Standaard Normaal. Kies Langzaam voor trage consoles, Snelst voor lange teksten."), labelWidth: 120));
+            }
+        }
+
+        var desc = Field("omschrijving", new TextBox { Text = it.Description ?? "" });
+        desc.TextChanged += (_, _) => { it.Description = string.IsNullOrWhiteSpace(desc.Text) ? null : desc.Text; MarkDirty(); };
+        p.Children.Add(Ui.Row(L.T("Omschrijving"), desc, L.T("Optioneel, alleen voor jezelf."), labelWidth: 120));
+
+        if (!it.IsGroup)
+        {
+            // Rood kader, zodat deze optie opvalt; het vinkje zelf wordt ook rood in plaats van blauw.
+            var confirmTitle = new TextBlock { Text = L.T("⚠  Riskant Command"), FontWeight = FontWeights.SemiBold, FontSize = 14, Foreground = Ui.B("DangerText") };
+            var confirm = new CheckBox { Style = (Style)FindResource("DangerCheck"), Content = confirmTitle, IsChecked = it.Confirm == true };
+            System.Windows.Automation.AutomationProperties.SetName(confirm, L.T("Riskant Command"));
+            confirm.Click += (_, _) => { it.Confirm = confirm.IsChecked == true ? true : null; Changed(it); };
+            var risk = new StackPanel();
+            risk.Children.Add(confirm);
+            var riskHelp = Ui.Help(L.T("Vraagt eerst om bevestiging. Handig voor commands die iets herstarten of verwijderen. Geldt ook bij rechtsklik en bij de eigen sneltoets."));
+            if (opens) riskHelp.Text = L.T("Vraagt eerst om bevestiging, ook bij de eigen sneltoets.");
+            riskHelp.Foreground = Ui.Text;
+            riskHelp.Margin = new Thickness(27, 4, 0, 0);
+            risk.Children.Add(riskHelp);
+            run.Children.Add(new Border
+            {
+                Child = risk, Background = Ui.B("DangerHover"), BorderBrush = Ui.B("DangerText"), BorderThickness = new Thickness(1.5),
+                CornerRadius = new CornerRadius(9), Padding = new Thickness(14, 11, 14, 12), Margin = new Thickness(0, 2, 0, 10),
+            });
+
+            if (!opens) AddPasteRows(run, it);
+
+            where.Children.Add(Ui.Row(L.T("Sneltoets"), BuildHotkeyEditor(it),
+                L.T("Druk deze combinatie overal in Windows om deze knop direct te gebruiken, zonder het wiel. Actief na Opslaan."),
+                labelWidth: 120));
+        }
+
+        AddPlaceRows(p, where, it);
+
+        var page = new DockPanel();
+        var title = Ui.CardTitle(type, typeIcon);
+        var heading = new DockPanel();
+        DockPanel.SetDock(heading, Dock.Top);
+        if (_fresh.ContainsKey(it))
+        {
+            var back = Ui.Btn(L.T("Terug"), "", "←");
+            back.ToolTip = L.T("Iets anders kiezen voor deze plek");
+            back.Margin = new Thickness(0, 0, 14, 10);
+            back.Click += (_, _) => BackToChoice(it);
+            System.Windows.Automation.AutomationProperties.SetName(back, L.T("Terug"));
+            title.VerticalAlignment = VerticalAlignment.Center;
+            title.Margin = new Thickness(0, 0, 0, 10);
+            heading.Children.Add(_back = back);
+        }
+        heading.Children.Add(title);
+        page.Children.Add(heading);
+        page.Children.Add(it.IsGroup ? Scroll(p) : BuildTabs((L.T("Inhoud"), p), (L.T("Uitvoeren"), run), (opens ? L.T("Sneltoets en plek") : L.T("Plak en sneltoets"), where)));
+        _detailHost.Content = page;
+    }
+
+    /// <summary>Knop die een invulveld in dit tekstvak zet en meteen de naam selecteert.</summary>
+    static Button AskButton(TextBox box)
+    {
+        var ask = Ui.Btn(L.T("{vraag:…} invoegen"), "Ghost");
+        ask.Click += (_, _) =>
+        {
+            const string field = "{vraag:Naam}";
+            int at = box.CaretIndex;
+            box.Text = box.Text.Insert(at, field);
+            box.Focus();
+            box.Select(at + "{vraag:".Length, "Naam".Length); // meteen de naam te typen
+        };
+        ask.HorizontalAlignment = HorizontalAlignment.Left;
+        return ask;
+    }
+
+    void AddWebsiteRows(StackPanel p, CommandItem it)
+    {
+        var address = Field("command", new TextBox { Text = it.Command ?? "", FontFamily = Ui.Mono });
+        var wrong = new TextBlock { Text = L.T("Dit is geen geldig webadres. Alleen http en https kunnen."), FontSize = 11.5, Foreground = Ui.Warning, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 3, 0, 0) };
+        void Check() => wrong.Visibility = string.IsNullOrWhiteSpace(it.Command) || Browsers.IsValid(it.Command) ? Visibility.Collapsed : Visibility.Visible;
+        address.TextChanged += (_, _) => { it.Command = address.Text; Check(); Changed(it); };
+        Check();
+        var ask = AskButton(address);
+        ask.Margin = new Thickness(0, 6, 0, 0);
+        var stack = new StackPanel();
+        stack.Children.Add(address);
+        stack.Children.Add(wrong);
+        stack.Children.Add(ask);
+        p.Children.Add(Ui.Row(L.T("Adres"), stack, L.T("Bijvoorbeeld portal.azure.com. Met https://voorbeeld.nl/ticket/{vraag:Ticketnummer} wordt er eerst om een waarde gevraagd."), labelWidth: 120));
+
+        var all = Browsers.All();
+        var standard = Browsers.Default(all);
+        var names = all.ConvertAll(b => b.Name);
+        bool missing = !string.IsNullOrEmpty(it.Browser) && !names.Contains(it.Browser, StringComparer.OrdinalIgnoreCase);
+        if (missing) names.Add(it.Browser!);
+        var browser = new ComboBox();
+        System.Windows.Automation.AutomationProperties.SetName(browser, L.T("Browser"));
+        browser.ItemTemplate = ProgramPicker.RowTemplate();
+        TextSearch.SetTextPath(browser, nameof(ProgramEntry.Name));
+        static ProgramEntry Entry(string name, Browser? b) => new() { Name = name, Target = b?.Exe ?? "" };
+        browser.Items.Add(Entry(standard == null ? L.T("Standaardbrowser") : L.F($"Standaardbrowser (nu: {standard.Name})"), standard));
+        foreach (var n in names) browser.Items.Add(all.Find(b => b.Name == n) is { } known ? Entry(n, known) : Entry(n + L.T("  (niet gevonden)"), null));
+        EventHandler<EventArgs> icons = (_, _) => { foreach (ProgramEntry entry in browser.Items) entry.IconLoaded(); };
+        browser.Loaded += (_, _) => { ProgramIcons.Loaded -= icons; ProgramIcons.Loaded += icons; icons(null, EventArgs.Empty); };
+        browser.Unloaded += (_, _) => ProgramIcons.Loaded -= icons;
+        browser.SelectedIndex = 1 + names.FindIndex(n => n.Equals(it.Browser, StringComparison.OrdinalIgnoreCase));
+        var priv = new CheckBox { Content = L.T("In een privévenster openen"), IsChecked = it.Private == true };
+        void CheckPrivate()
+        {
+            var b = browser.SelectedIndex <= 0 ? standard : all.Find(b => b.Name == names[browser.SelectedIndex - 1]) ?? standard;
+            // Een vinkje dat al aan staat moet altijd uit te zetten zijn.
+            priv.IsEnabled = b?.PrivateFlag != null || it.Private == true;
+            priv.ToolTip = priv.IsEnabled ? null : L.T("Van deze browser is niet bekend hoe een privévenster wordt geopend.");
+        }
+        browser.SelectionChanged += (_, _) =>
+        {
+            it.Browser = browser.SelectedIndex <= 0 ? null : names[browser.SelectedIndex - 1];
+            CheckPrivate();
+            Changed(it);
+        };
+        priv.Click += (_, _) => { it.Private = priv.IsChecked == true ? true : null; CheckPrivate(); Changed(it); };
+        CheckPrivate();
+        p.Children.Add(Ui.Row(L.T("Browser"), browser, missing ? L.T("Deze browser staat niet op deze pc. De website opent dan in de standaardbrowser.") : null, labelWidth: 120));
+        p.Children.Add(Ui.Row(L.T("Privé"), priv, L.T("Handig als je met een ander account wilt inloggen."), labelWidth: 120));
+    }
+
+    void AddProgramRows(StackPanel p, CommandItem it)
+    {
+        void Use(string name, string target, string? arguments)
+        {
+            // Naam en parameters meeveranderen, tenzij je die zelf hebt aangepast.
+            var old = Programs.Find(it.Command);
+            if (it.Label.Length == 0 || L.IsAny(it.Label, "Programma") || it.Label == old?.Name || it.Label == System.IO.Path.GetFileNameWithoutExtension(Programs.ShortName(it.Command))) it.Label = name;
+            if (string.IsNullOrWhiteSpace(it.Arguments) || it.Arguments == old?.Arguments) it.Arguments = arguments;
+            it.Command = target;
+            if (it.Admin == true && Programs.IsStore(target)) it.Admin = null;
+            Changed(it);
+            ShowDetail();
+        }
+
+        var picker = new ProgramPicker(it.Command);
+        picker.Picked += e => Use(e.Name, e.Target, e.Arguments);
+        var browse = Ui.Btn(L.T("Bladeren…"));
+        browse.Margin = new Thickness(8, 0, 0, 0);
+        browse.ToolTip = L.T("Een programma kiezen dat niet in de lijst staat");
+        browse.Click += (_, _) =>
+        {
+            var dlg = new Microsoft.Win32.OpenFileDialog { Filter = L.T("Programma's (*.exe;*.msc;*.bat;*.cmd;*.lnk)|*.exe;*.msc;*.bat;*.cmd;*.lnk"), Title = L.T("Programma kiezen") };
+            if (dlg.ShowDialog(this) == true) Use(Path.GetFileNameWithoutExtension(dlg.FileName), Programs.Portable(dlg.FileName), null);
+        };
+        var row = new DockPanel();
+        DockPanel.SetDock(browse, Dock.Right);
+        row.Children.Add(browse);
+        row.Children.Add(picker);
+        p.Children.Add(Ui.Row(L.T("Programma"), row, L.T("Dezelfde programma's als in het startmenu. Staat het er niet bij, gebruik dan Bladeren…"), labelWidth: 120));
+
+        var args = Field("parameters", new TextBox { Text = it.Arguments ?? "", FontFamily = Ui.Mono });
+        args.TextChanged += (_, _) => { it.Arguments = string.IsNullOrWhiteSpace(args.Text) ? null : args.Text; Changed(it); };
+        var ask = AskButton(args);
+        ask.Margin = new Thickness(0, 6, 0, 0);
+        var stack = new StackPanel();
+        stack.Children.Add(args);
+        stack.Children.Add(ask);
+        p.Children.Add(Ui.Row(L.T("Parameters"), stack, L.T("Optioneel. Bijvoorbeeld /v:{vraag:Server} bij Extern bureaublad; er wordt dan eerst om de server gevraagd."), labelWidth: 120));
+
+        var admin = new CheckBox { Content = L.T("Als administrator starten"), IsChecked = it.Admin == true };
+        admin.Click += (_, _) => { it.Admin = admin.IsChecked == true ? true : null; Changed(it); };
+        var adminHelp = Ui.Help(_app.Settings.RightClickTerminal
+            ? L.T("Windows vraagt elke keer om toestemming. Voor één keer kan ook: klik in het wiel met rechts.") : L.T("Windows vraagt elke keer om toestemming."));
+        var rights = new StackPanel();
+        rights.Children.Add(admin);
+        rights.Children.Add(adminHelp);
+        p.Children.Add(Ui.Row(L.T("Rechten"), rights, labelWidth: 120));
+        if (Programs.IsStore(it.Command)) _ = CheckAdminAsync(it.Command!);
+
+        async System.Threading.Tasks.Task CheckAdminAsync(string target)
+        {
+            admin.IsEnabled = it.Admin == true;
+            if (await Programs.CanElevateAsync(target)) { admin.IsEnabled = true; return; }
+            adminHelp.Text = L.T("Windows kan deze app niet als administrator starten.");
+        }
+    }
+
+    void AddPasteRows(StackPanel run, CommandItem it)
+    {
+        string[] targetNames = { L.T("Laatst actieve venster"), L.T("Zelf de plek aanklikken (zoals ClickPaste)") };
+        var target = new ComboBox();
+        target.Items.Add(L.F($"Standaard (nu: {(_app.Settings.TargetMode == TargetMode.ClickToChoose ? L.T("zelf de plek aanklikken") : L.T("laatst actieve venster"))})"));
+        foreach (var n in targetNames) target.Items.Add(n);
+        target.SelectedIndex = it.Target switch { null => 0, TargetMode.ClickToChoose => 2, _ => 1 };
+        target.SelectionChanged += (_, _) =>
+        {
+            it.Target = target.SelectedIndex switch { 1 => default(TargetMode), 2 => TargetMode.ClickToChoose, _ => null };
+            Changed(it);
+        };
+        run.Children.Add(Ui.Row(L.T("Plakken in"), target, labelWidth: 120));
+
+        UIElement? rightClick = null; // komt onder de plakopties
+        var enter = new ComboBox();
+        enter.Items.Add(L.T("Standaard uit de instellingen"));
+        enter.Items.Add(L.T("Altijd Enter – direct uitvoeren"));
+        enter.Items.Add(L.T("Nooit Enter – alleen klaarzetten"));
+        enter.SelectedIndex = it.Enter switch { null => 0, true => 1, false => 2 };
+        enter.SelectionChanged += (_, _) =>
+        {
+            it.Enter = enter.SelectedIndex switch { 1 => true, 2 => false, _ => null };
+            Changed(it);
+        };
+        run.Children.Add(Ui.Row(L.T("Enter"), enter, it.IsClipboard
+            ? L.F($"Standaard bij plakken: {(_app.Settings.PressEnterByDefault ? L.T("wel") : L.T("geen"))} Enter.")
+            : L.F($"Geldt voor plakken en voor rechtsklik. Standaard bij plakken: {(_app.Settings.PressEnterByDefault ? L.T("wel") : L.T("geen"))} Enter") +
+              (_app.Settings.RightClickTerminal ? L.F($", bij rechtsklik: {(_app.Settings.RightClickEnter ? L.T("wel") : L.T("geen"))} Enter.") : "."), labelWidth: 120));
+
+        if (!it.IsClipboard)
+        {
+            bool on = _app.Settings.RightClickTerminal;
+            var admin = new ComboBox { IsEnabled = on };
+            admin.Items.Add(L.F($"Standaard (nu: {(_app.Settings.RightClickAdmin ? L.T("als administrator") : L.T("normaal"))})"));
+            admin.Items.Add(L.T("Altijd als administrator"));
+            admin.Items.Add(L.T("Altijd normaal, zonder administrator"));
+            admin.SelectedIndex = it.Admin switch { null => 0, true => 1, false => 2 };
+            admin.SelectionChanged += (_, _) =>
+            {
+                it.Admin = admin.SelectedIndex switch { 1 => true, 2 => false, _ => null };
+                Changed(it);
+            };
+            rightClick = Ui.Row(L.T("Rechtsklik"), admin, on
+                ? L.T("Rechtsklik in het wiel opent dit command in een nieuw PowerShell-venster.")
+                : L.T("Uitgeschakeld bij Instellingen › Rechtsklik."), labelWidth: 120);
+        }
+
+        // Plakmethode en snelheid (niet bij "Klembord typen": die is vast)
+        if (!it.IsClipboardType)
+        {
+            string[] methodNames = { L.T("Typen"), L.T("Klembord + Ctrl+V"), L.T("Toetsenbord-emulatie") };
+            var method = new ComboBox();
+            method.Items.Add(L.F($"Standaard (nu: {methodNames[(int)_app.Settings.PasteMethod]})"));
+            foreach (var m in methodNames) method.Items.Add(m);
+            method.SelectedIndex = it.Method is { } pm ? (int)pm + 1 : 0;
+            method.SelectionChanged += (_, _) =>
+            {
+                it.Method = method.SelectedIndex == 0 ? null : (PasteMethod)(method.SelectedIndex - 1);
+                if ((it.Method ?? _app.Settings.PasteMethod) != PasteMethod.Keyboard) it.Speed = null;
+                Changed(it);
+                ShowDetail();
+            };
+            run.Children.Add(Ui.Row(L.T("Plakmethode"), method, L.T("'Standaard' volgt de keuze bij Instellingen › Plakken."), labelWidth: 120));
+
+            if ((it.Method ?? _app.Settings.PasteMethod) == PasteMethod.Keyboard)
+            {
+                var speed = new ComboBox();
+                speed.Items.Add(L.F($"Standaard (nu: {KeyboardEmulator.SpeedNames[(int)_app.Settings.TypingSpeed]})"));
+                foreach (var s in KeyboardEmulator.SpeedNames) speed.Items.Add(s);
+                speed.SelectedIndex = it.Speed is { } ts ? (int)ts + 1 : 0;
+                speed.SelectionChanged += (_, _) =>
+                {
+                    it.Speed = speed.SelectedIndex == 0 ? null : (TypingSpeed)(speed.SelectedIndex - 1);
+                    Changed(it);
+                };
+                run.Children.Add(Ui.Row(L.T("Typsnelheid"), speed, labelWidth: 120));
+            }
+        }
+
+        if (rightClick != null) run.Children.Add(rightClick);
+    }
+
+    /// <summary>Map en plek in het wiel, en bij een map de knoppen om er iets in te zetten.</summary>
+    void AddPlaceRows(StackPanel p, StackPanel where, CommandItem it)
+    {
+        var place = new ComboBox();
+        var rings = AllRings(it.IsGroup ? it : null).ToList();
+        var current = ParentList(it);
+        foreach (var r in rings) place.Items.Add($"{r.Name}  ({Ring.Count(r.List)}/{Slots})");
+        place.SelectedIndex = rings.FindIndex(r => ReferenceEquals(r.List, current));
+        place.SelectionChanged += (_, _) =>
+        {
+            if (place.SelectedIndex >= 0) MoveToRing(rings[place.SelectedIndex].List);
+        };
+        where.Children.Add(Ui.Row(L.T("Map"), place, L.T("Verplaats naar een andere map; de knop komt daar op de eerste vrije plek."), labelWidth: 120));
+
+        var spot = new ComboBox();
+        int at = current!.IndexOf(it), spots = Math.Max(Slots, at + 1);
+        for (int i = 0; i < spots; i++)
+            spot.Items.Add($"{i + 1}  –  " + (i == at ? L.T("deze knop") : Ring.IsFree(current, i) ? L.T("(Leeg)") : L.T("wisselen met ") + current[i].DisplayLabel));
+        spot.SelectedIndex = at;
+        spot.SelectionChanged += (_, _) => MoveToIndex(spot.SelectedIndex);
+        where.Children.Add(Ui.Row(L.T("Plek in het wiel"), spot, L.T("Kies elke gewenste plek, ook na lege vakken. Eén plek opschuiven kan met ▲ ▼."), labelWidth: 120));
+
+        if (it.IsGroup)
+        {
+            var actions = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
+            foreach (var (text, icon, tip, _, create) in Kinds)
+            {
+                var b = Ui.Btn(text == L.T("Map") ? L.T("Submap") : text, "", icon);
+                b.ToolTip = tip;
+                b.Margin = new Thickness(0, 0, 8, 8);
+                b.Click += (_, _) => AddItem(create(), it.Items);
+                actions.Children.Add(b);
+            }
+            p.Children.Add(Ui.Row(L.T("Inhoud"), actions, L.F($"Deze map bevat {Ring.Count(it.Items!)} van de {Slots} knoppen."), labelWidth: 120));
+        }
+    }
+
+    /// <summary>Invoerveld voor een sneltoets per command, met verwijderknop.</summary>
+    UIElement BuildHotkeyEditor(CommandItem it)
+    {
+        string emptyText = L.T("Geen – klik om in te stellen");
+        var box = new TextBox
+        {
+            IsReadOnly = true, IsReadOnlyCaretVisible = false, Cursor = Cursors.Hand,
+            Text = string.IsNullOrWhiteSpace(it.Hotkey) ? emptyText : it.Hotkey,
+            FontWeight = string.IsNullOrWhiteSpace(it.Hotkey) ? FontWeights.Normal : FontWeights.SemiBold,
+            Foreground = string.IsNullOrWhiteSpace(it.Hotkey) ? Ui.Muted : Ui.Text,
+        };
+        var hint = new TextBlock { FontSize = 11.5, Foreground = Ui.Warning, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 3, 0, 0) };
+        var clear = Ui.Btn("", "Danger", "✕");
+        clear.ToolTip = L.T("Sneltoets verwijderen");
+        clear.Margin = new Thickness(6, 0, 0, 0);
+        clear.IsEnabled = !string.IsNullOrWhiteSpace(it.Hotkey);
+
+        void Show()
+        {
+            bool has = !string.IsNullOrWhiteSpace(it.Hotkey);
+            box.Text = has ? it.Hotkey : emptyText;
+            box.FontWeight = has ? FontWeights.SemiBold : FontWeights.Normal;
+            box.Foreground = has ? Ui.Text : Ui.Muted;
+            clear.IsEnabled = has;
+        }
+
+        clear.Click += (_, _) =>
+        {
+            it.Hotkey = null;
+            hint.Text = "";
+            Show();
+            Changed(it);
+        };
+        box.GotKeyboardFocus += (_, _) =>
+        {
+            _app.SuspendHotkey(); // zodat bestaande sneltoetsen niet afgaan tijdens het intoetsen
+            box.Text = L.T("Druk nu een toetscombinatie in…  (Esc = annuleren)");
+            box.Foreground = Ui.Accent;
+        };
+        box.LostKeyboardFocus += (_, _) => { _app.ResumeHotkey(); Show(); };
+        box.PreviewKeyDown += (_, e) =>
+        {
+            e.Handled = true;
+            Key key = e.Key == Key.System ? e.SystemKey : e.Key;
+            var mods = Keyboard.Modifiers;
+            if (Keyboard.IsKeyDown(Key.LWin) || Keyboard.IsKeyDown(Key.RWin)) mods |= ModifierKeys.Windows;
+            if (key == Key.Escape && mods == ModifierKeys.None) { Keyboard.ClearFocus(); _tree.Focus(); return; }
+            if (Hotkey.IsModifierKey(key)) { box.Text = Hotkey.Format(mods, Key.None) + "+…"; return; }
+
+            var hk = new Hotkey(mods, key);
+            if (!hk.IsValid)
+            {
+                hint.Text = L.T("Gebruik minstens één van Ctrl, Alt, Shift of Win (of alleen een F-toets).");
+                return;
+            }
+            if (hk == _app.MainHotkey)
+            {
+                hint.Text = L.F($"{hk} is al de sneltoets van het wiel zelf.");
+                return;
+            }
+            if (hk == _app.TypingCancelHotkey)
+            {
+                hint.Text = L.F($"{hk} is al de sneltoets om typen te annuleren.");
+                return;
+            }
+            var other = FindByHotkey(_root, hk, it);
+            if (other != null)
+            {
+                hint.Text = L.F($"{hk} wordt al gebruikt door '{other.DisplayLabel}'.");
+                return;
+            }
+            hint.Text = "";
+            it.Hotkey = hk.ToString();
+            Changed(it);
+            _tree.Focus();
+        };
+
+        var row = new DockPanel();
+        DockPanel.SetDock(clear, Dock.Right);
+        row.Children.Add(clear);
+        row.Children.Add(box);
+        var sp = new StackPanel();
+        sp.Children.Add(row);
+        sp.Children.Add(hint);
+        return sp;
+    }
+
+    static CommandItem? FindByHotkey(List<CommandItem> list, Hotkey hk, CommandItem except)
+    {
+        foreach (var i in list)
+        {
+            if (!ReferenceEquals(i, except) && Hotkey.TryParse(i.Hotkey, out var h) && h == hk) return i;
+            if (i.IsGroup && FindByHotkey(i.Items!, hk, except) is { } found) return found;
+        }
+        return null;
+    }
+
+    void ShowIconPicker(Button anchor, TextBox target)
+    {
+        var grid = new UniformGrid { Columns = 8 };
+        var popup = new Popup
+        {
+            PlacementTarget = anchor, Placement = PlacementMode.Bottom, StaysOpen = false, AllowsTransparency = true,
+            PopupAnimation = PopupAnimation.Fade,
+        };
+        foreach (var icon in IconChoices)
+        {
+            var b = new Button
+            {
+                Content = icon, FontFamily = Ui.IconFont, FontSize = 18, Width = 38, Height = 38, Padding = new Thickness(0),
+                MinHeight = 0, Style = (Style)FindResource("Ghost"),
+            };
+            b.Click += (_, _) => { target.Text = icon; popup.IsOpen = false; };
+            grid.Children.Add(b);
+        }
+        popup.Child = new Border
+        {
+            Background = Ui.Popup, BorderBrush = Ui.CardBorder, BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(10), Padding = new Thickness(6), Margin = new Thickness(0, 4, 12, 12),
+            Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 16, ShadowDepth = 3, Opacity = 0.18 },
+            Child = grid,
+        };
+        popup.IsOpen = true;
+    }
+
+    void Changed(CommandItem it)
+    {
+        MarkDirty();
+        RefreshHeader(it);
+        RefreshPreview();
+    }
+
+    // ---- Voorbeeld ------------------------------------------------------------------
+
+    List<CommandItem> CurrentRing => _selected != null ? ParentList(_selected) ?? _root : _emptySlot?.Ring ?? _root;
+
+    void RefreshPreview()
+    {
+        var ring = CurrentRing;
+        _preview.Configure(_app.Settings, Themes.Get(_app.Settings));
+        _preview.ClipboardPreview = App.GetClipboardText();
+        var owner = OwnerOf(ring);
+        _preview.SetItems(ring, owner?.DisplayLabel ?? "Roos Works Command Wheel");
+        _preview.Hint = owner != null ? L.T("Klik hier om terug te gaan") : L.T("Klik op een lege plek om toe te voegen");
+        int idx = _selected != null ? ring.IndexOf(_selected) : -1;
+        if (_emptySlot != null) idx = _emptySlot.Index;
+        _preview.HoverIndex = idx >= 0 && idx < Slots ? idx : -1;
+        _breadcrumb.Text = RingName(ring);
+
+        _ringInfo.Text = L.F($"{RingName(ring)}: {Ring.Count(ring)} van {Slots} knoppen gebruikt");
+        _ringInfo.Foreground = ring.Count > Slots ? Ui.Warning : Ui.Muted;
+    }
+
+    void OnPreviewClick(object sender, MouseButtonEventArgs e)
+    {
+        ClickPreview(_preview.IndexFromPoint(e.GetPosition(_preview)));
+    }
+
+    void ClickPreview(int idx)
+    {
+        var ring = CurrentRing;
+        if (idx < 0)
+        {
+            var owner = OwnerOf(ring);
+            if (owner != null) RebuildTreeSelect(owner);
+            return;
+        }
+        if (!Ring.IsFree(ring, idx)) RebuildTreeSelect(ring[idx]);
+        else SelectNode(_slotNodes.GetValueOrDefault(new EmptySlot(ring, idx))); // in het midden kies je wat er komt
+    }
+
+    /// <summary>Kiest een plek in de hoofdring. Een al geopende editor kan niet-opgeslagen verplaatsingen hebben: zoek de knop dan op.</summary>
+    internal void SelectSlot(int index, CommandItem expected)
+    {
+        if (expected.IsPlaceholder)
+        {
+            SelectNode(_slotNodes.GetValueOrDefault(new EmptySlot(_root, index)));
+            return;
+        }
+        bool Same(CommandItem i) => !i.IsPlaceholder && i.Label == expected.Label && i.SameAction(expected);
+        var item = index < _root.Count && Same(_root[index]) ? _root[index]
+            : _root.FirstOrDefault(Same) ?? (index < _root.Count ? _root[index] : null);
+        if (item == null) return;
+        RebuildTreeSelect(item);
+        if (item.IsGroup && _nodes.TryGetValue(item, out var folder)) folder.IsExpanded = true; // inhoud meteen in beeld
+    }
+
+    void RebuildTreeSelect(CommandItem item) => SelectNode(_nodes.GetValueOrDefault(item));
+
+    static void SelectNode(TreeViewItem? node)
+    {
+        if (node == null) return;
+        for (var p = node.Parent as TreeViewItem; p != null; p = p.Parent as TreeViewItem) p.IsExpanded = true;
+        node.IsSelected = true;
+        node.BringIntoView();
+    }
+
+    // ---- Opslaan, importeren, exporteren ----------------------------------------
+
+    void MarkDirty()
+    {
+        if (_rebuilding) return;
+        _dirty = true;
+        Record();
+        UpdateStatus();
+    }
+
+    void UpdateStatus()
+    {
+        _status.Text = _dirty ? L.T("●  Niet-opgeslagen wijzigingen") : "";
+        _saveButton.IsEnabled = _dirty;
+        _undoButton.IsEnabled = _undo.Count > 0;
+        _redoButton.IsEnabled = _redo.Count > 0;
+        _status.Foreground = Ui.Warning;
+    }
+
+    bool Save()
+    {
+        var missing = new List<string>();
+        CollectMissing(_root, missing);
+        if (missing.Count > 0)
+        {
+            Dialog.Message(this, DialogKind.Warning, L.T("Nog niet alles is ingevuld"), L.T("Deze knoppen zijn nog niet compleet:\n\n• ") + string.Join("\n• ", missing.Take(10)) +
+                 L.T("\n\nVul ze in of verwijder ze."));
+            return false;
+        }
+        try
+        {
+            _app.SaveCommands(_root.Select(i => i.DeepClone()).ToList());
+        }
+        catch (Exception ex)
+        {
+            Dialog.Message(this, DialogKind.Error, L.T("Opslaan is mislukt"), ex.Message);
+            return false;
+        }
+        _dirty = false;
+        _fresh.Clear();
+        if (_back != null) _back.Visibility = Visibility.Collapsed;
+        _savedJson = _current.Json;
+        _typingIn = null;
+        _saveButton.IsEnabled = false;
+        Ui.ShowToast((Grid)Content, L.T("Commands opgeslagen"));
+        _status.Text = L.T("✓  Opgeslagen – het wiel gebruikt de nieuwe indeling");
+        _status.Foreground = Ui.Success;
+        return true;
+    }
+
+    void CollectMissing(List<CommandItem> list, List<string> missing)
+    {
+        foreach (var i in list)
+        {
+            if (i.IsGroup) CollectMissing(i.Items!, missing);
+            else if (!i.IsPlaceholder && !i.IsClipboard && Problem(i) is { } problem) missing.Add($"{RingName(list)} › {i.DisplayLabel}: {problem}");
+        }
+    }
+
+    internal void Import()
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog { Filter = L.T("Roos Works Command Wheel-bestand (*.json)|*.json"), Title = L.T("Commands importeren") };
+        if (dlg.ShowDialog(this) != true) return;
+        try
+        {
+            var list = ConfigStore.ParseCommandsFile(dlg.FileName);
+            string hidden = list.Count > Slots ? L.F($"\n\nLet op: de set gebruikt {list.Count} plekken en je wiel toont er {Slots}. Verhoog dan het aantal knoppen in de instellingen.") : "";
+            if (!Dialog.Confirm(this, L.T("Set importeren?"), L.F($"Je huidige set wordt vervangen door '{Path.GetFileName(dlg.FileName)}' ({CountAll(list)} onderdelen).\n\nJe huidige set blijft in gebruik tot je op Opslaan klikt.") + hidden + ProgramsIn(list), L.T("Vervangen"))) return;
+            Load(list, undoable: true);
+            MarkDirty();
+            Ui.ShowToast((Grid)Content, L.T("Geïmporteerd – klik op Opslaan"));
+        }
+        catch (Exception ex)
+        {
+            Dialog.Message(this, DialogKind.Error, L.T("Importeren is mislukt"), L.T("Dit bestand kon niet worden gelezen: ") + ex.Message);
+        }
+    }
+
+    /// <summary>Een set van een ander kan programma's starten: laat vooraf zien welke.</summary>
+    internal static string ProgramsIn(List<CommandItem> list)
+    {
+        var lines = App.AllItems(list).Where(i => i.IsProgram && i.IsExecutable)
+            .Select(i => $"• {i.DisplayLabel}: {Programs.Expand(i.Command!)} {i.Arguments}".TrimEnd() + (i.Admin == true ? L.T(" (als administrator)") : "")).Distinct().ToList();
+        if (lines.Count == 0) return "";
+        return L.T("\n\nDeze set heeft knoppen die een programma starten. Controleer of je ze vertrouwt:\n") + string.Join("\n", lines);
+    }
+
+    void RestoreBackup()
+    {
+        var w = new BackupWindow(Backups.List()) { Owner = this };
+        if (w.ShowDialog() != true || w.Chosen is not { } backup) return;
+        if (_dirty && !Dialog.Confirm(this, L.T("Back-up terugzetten?"), L.T("Je hebt wijzigingen die nog niet zijn opgeslagen. Die worden vervangen door de back-up."), L.T("Terugzetten"), danger: true)) return;
+        ApplyBackup(backup);
+    }
+
+    void ApplyBackup(Backups.Entry backup)
+    {
+        Load(backup.Commands, undoable: true);
+        MarkDirty();
+        Ui.ShowToast((Grid)Content, L.T("Back-up teruggezet – klik op Opslaan"));
+    }
+
+    void Export()
+    {
+        if (ExportWithDialog(this, _root) == null) return;
+        Ui.ShowToast((Grid)Content, L.T("Commands geëxporteerd"));
+    }
+
+    /// <summary>Vraagt een bestandsnaam en schrijft de set weg. Geeft het pad terug, of null bij annuleren of een fout.</summary>
+    internal static string? ExportWithDialog(Window owner, List<CommandItem> commands)
+    {
+        var dlg = new Microsoft.Win32.SaveFileDialog
+        {
+            Filter = "Roos Works Command Wheel-bestand (*.json)|*.json", FileName = $"Roos Works Command Wheel commands {DateTime.Now:yyyy-MM-dd}.json",
+            Title = L.T("Commands exporteren"),
+        };
+        if (dlg.ShowDialog(owner) != true) return null;
+        try
+        {
+            ConfigStore.ExportCommands(dlg.FileName, commands);
+            return dlg.FileName;
+        }
+        catch (Exception ex)
+        {
+            Dialog.Message(owner, DialogKind.Error, L.T("Exporteren is mislukt"), ex.Message);
+            return null;
+        }
+    }
+    /// <summary>Instellingen (bv. aantal knoppen) zijn gewijzigd.</summary>
+    public void OnSettingsChanged()
+    {
+        bool was = _dirty;
+        RebuildTree(_selected, _emptySlot);
+        _dirty = was;
+        UpdateStatus();
+    }
+
+    /// <summary>Alleen voor de --render ontwikkelmodus.</summary>
+    internal void SelectForPreview(int rootIndex, int childIndex)
+    {
+        var item = _root[rootIndex];
+        if (childIndex >= 0 && item.IsGroup) item = item.Items![childIndex];
+        RebuildTreeSelect(item);
+    }
+
+    /// <summary>Alleen voor de --render ontwikkelmodus: tabbladen en het terugzetten van een back-up.</summary>
+    /// <summary>Alleen voor --render-language: elke soort knop en een lege plek.</summary>
+    internal void RenderAll(string outDir)
+    {
+        void Save(string name) => PreviewRenderer.SaveWindow(this, Path.Combine(outDir, $"editor-{name}.png"));
+        void Tabs(string name)
+        {
+            for (int i = 0; i < 3; i++) { _detailTab = i; ShowDetail(); Save($"{name}-{i + 1}"); }
+            _detailTab = 0;
+        }
+        SelectForPreview(1, 2); Tabs("command");
+        SelectForPreview(1, -1); Save("map");
+        SelectForPreview(8, -1); Tabs("klembord");
+        foreach (var (item, name) in new[] { (NewWebsite(), "website"), (NewProgram(), "programma") })
+        {
+            _root[0] = item;
+            RebuildTree(item);
+            Tabs(name);
+        }
+        Ring.Clear(_root, 0);
+        RebuildTree(null, new EmptySlot(_root, 0)); Save("lege-plek");
+    }
+
+    internal void TestTabsAndBackup(string outDir)
+    {
+        void Expect(bool ok, string what) { if (!ok) throw new InvalidOperationException(what); }
+        TabControl Tabs() => ((DockPanel)_detailHost.Content).Children.OfType<TabControl>().Single();
+        SelectForPreview(1, 2);
+        foreach (var i in new[] { 0, 2, 1 })
+        {
+            Tabs().SelectedIndex = i;
+            PreviewRenderer.SaveWindow(this, Path.Combine(outDir, $"editor-tab-{i + 1}.png"));
+        }
+        _selected!.Confirm = true;
+        ShowDetail();
+        PreviewRenderer.SaveWindow(this, Path.Combine(outDir, "editor-riskant-aan.png"));
+        Ui.SetTheme(UiTheme.Dark);
+        PreviewRenderer.SaveWindow(this, Path.Combine(outDir, "editor-riskant-donker.png"));
+        Ui.SetTheme(UiTheme.Light);
+        _selected.Confirm = null;
+        SelectForPreview(1, 3);
+        Expect(Tabs().SelectedIndex == 1, "Gekozen tabblad moet blijven staan bij een andere knop");
+        var combo = ((StackPanel)((ScrollViewer)((TabItem)Tabs().Items[1]).Content).Content);
+        Expect(combo.Children.Count >= 5, "Tabblad Uitvoeren mist opties");
+        _detailTab = 0;
+        ApplyBackup(new Backups.Entry("", DateTime.Now, new() { new CommandItem { Label = "oud", Command = "echo oud" } }));
+        Expect(_dirty && _saveButton.IsEnabled && _root.Count == 1 && _root[0].Label == "oud", "Back-up moet klaarstaan om op te slaan");
+        Load(_app.Commands);
+    }
+
+    /// <summary>Alleen voor de --render ontwikkelmodus: plaatsen op lege vakken, verplaatsen, verwijderen, export en import.</summary>
+    internal void TestPlacement(string outDir)
+    {
+        void Expect(bool ok, string what) { if (!ok) throw new InvalidOperationException(what); }
+        string Layout(List<CommandItem> l) => string.Join(",", l.Select(i => i.IsPlaceholder ? "-" : i.Label));
+        static CommandItem Cmd(string n) => new() { Label = n, Command = "echo " + n };
+
+        // Klik in het voorbeeld van de instellingen
+        var saved = new[] { Cmd("a"), CommandItem.Empty, new CommandItem { Label = "map", Items = new() { Cmd("m") } }, Cmd("c") };
+        Load(saved);
+        SelectSlot(3, saved[3]);
+        Expect(_selected == _root[3] && _nameBox?.Text == "c", "Klik op command moet dat command openen");
+        SelectSlot(2, saved[2]);
+        Expect(_selected == _root[2] && _nodes[_root[2]].IsExpanded, "Klik op map moet de map kiezen en uitklappen");
+        SelectSlot(1, saved[1]);
+        Expect(_selected == null && _emptySlot?.Index == 1 && Layout(_root) == "a,-,map,c", "Klik op leeg vak kiest alleen de plek");
+        SelectSlot(3, saved[3]);
+        MoveToIndex(6);
+        SelectSlot(0, saved[0]);
+        SelectSlot(3, saved[3]);
+        Expect(_selected == _root[6], "Verplaatst command moet teruggevonden worden");
+
+        Load(new[] { Cmd("a"), Cmd("b"), Cmd("c") });
+        _slotNodes[new EmptySlot(_root, 7)].IsSelected = true;            // plek 8 aanklikken
+        AddItem(Cmd("x"));                                                // tegel in het midden
+        Expect(Layout(_root) == "a,b,c,-,-,-,-,x", "Plek 8 via tegel: " + Layout(_root));
+        PreviewRenderer.SaveWindow(this, Path.Combine(outDir, "plaatsing-plek-8.png"));
+        AddItem(Cmd("y"), _root, 5);                                      // klik in het voorbeeld / knop bij lege plek
+        Expect(Layout(_root) == "a,b,c,-,-,y,-,x", "Plek 6: " + Layout(_root));
+        MoveToIndex(9);
+        Expect(Layout(_root) == "a,b,c,-,-,-,-,x,-,y", "Verplaatsen naar plek 10: " + Layout(_root));
+        Move(-1);
+        Expect(Layout(_root) == "a,b,c,-,-,-,-,x,y", "Omhoog: " + Layout(_root));
+        MoveToIndex(0);
+        Expect(Layout(_root) == "y,b,c,-,-,-,-,x,a", "Wisselen: " + Layout(_root));
+        RebuildTreeSelect(_root[1]);
+        Delete();
+        Expect(Layout(_root) == "y,-,c,-,-,-,-,x,a" && _emptySlot?.Index == 1, "Verwijderen schuift niet op: " + Layout(_root));
+        AddItem(NewFolder());
+        AddItem(Cmd("m"), _root[1].Items, 4);
+        Expect(Layout(_root[1].Items!) == "-,-,-,-,m", "Plek 5 in map: " + Layout(_root[1].Items!));
+
+        string file = Path.Combine(outDir, "export-test.json");
+        ConfigStore.ExportCommands(file, _root);
+        var back = ConfigStore.ParseCommandsFile(file);
+        Expect(JsonSerializer.Serialize(back, ConfigStore.Json) == JsonSerializer.Serialize(_root, ConfigStore.Json)
+               && back[3].IsPlaceholder && back[1].Items![4].Label == "m", "Export en import moeten gelijk zijn");
+        var missing = new List<string>();
+        CollectMissing(back, missing);
+        Expect(missing.Count == 0 && CountAll(back) == 6, $"Lege vakken mogen opslaan niet blokkeren ({missing.Count}, {CountAll(back)})");
+        File.WriteAllText(file, "{\"hotkey\":\"Ctrl+Alt+Space\"}");
+        bool refused = false;
+        try { ConfigStore.ParseCommandsFile(file); } catch (InvalidDataException) { refused = true; }
+        Expect(refused, "Een ander json-bestand moet geweigerd worden");
+        File.Delete(file);
+        Load(_app.Commands);
+    }
+
+    /// <summary>Alleen voor de --render ontwikkelmodus: ongedaan maken en opnieuw, bij elke soort wijziging.</summary>
+    internal void TestUndo(string outDir)
+    {
+        void Expect(bool ok, string what) { if (!ok) throw new InvalidOperationException("Ongedaan maken: " + what); }
+        string Json() => JsonSerializer.Serialize(_root, ConfigStore.Json);
+        static CommandItem Cmd(string n) => new() { Label = n, Command = "echo " + n };
+        Load(new[] { Cmd("a"), new CommandItem { Label = "map", Items = new() { Cmd("m"), Cmd("n") } }, Cmd("c") });
+        Expect(!_undoButton.IsEnabled && !_redoButton.IsEnabled, "knoppen horen eerst grijs te zijn");
+        var states = new List<string> { Json() };
+        void Did(string what) { Expect(Json() != states[^1], what + " wijzigde niets"); states.Add(Json()); }
+
+        RebuildTreeSelect(_root[1].Items![1]);
+        Delete(); Did("verwijderen in map");
+        RebuildTreeSelect(_root[0]);
+        MoveToIndex(5); Did("verplaatsen");
+        Duplicate(); Did("dupliceren");
+        MoveToRing(_root[1].Items!); Did("naar map");
+        _nameBox!.Text = "andere naam"; Did("naam");
+        _fields["command"].Text = "echo {vraag:Naam}"; Did("command");
+        _selected!.Confirm = true; Changed(_selected); Did("riskant");
+        AddItem(NewFolder(), _root, 7); Did("map toevoegen");
+        _expanded.Add(_root[1]);
+        Load(new[] { Cmd("import") }, undoable: true); MarkDirty(); Did("importeren");
+        PreviewRenderer.SaveWindow(this, Path.Combine(outDir, "editor-ongedaan.png"));
+
+        for (int i = states.Count - 2; i >= 0; i--) { Undo(); Expect(Json() == states[i], $"stap {i} klopt niet"); }
+        Expect(!_dirty && !_saveButton.IsEnabled && !_undoButton.IsEnabled && _redoButton.IsEnabled, "terug bij het begin is er niets op te slaan");
+        Expect(_selected?.Label == "n", "het teruggehaalde command moet gekozen zijn, niet " + (_selected?.Label ?? "niets"));
+        for (int i = 1; i < states.Count; i++) { Redo(); Expect(Json() == states[i], $"opnieuw, stap {i} klopt niet"); }
+        Expect(_dirty && !_redoButton.IsEnabled, "na alles opnieuw is er iets op te slaan");
+        Undo();
+        RebuildTreeSelect(_root[2]);
+        Delete();
+        Expect(_redo.Count == 0, "een nieuwe wijziging wist Opnieuw");
+        Load(_app.Commands);
+    }
+
+    /// <summary>Alleen voor de --render ontwikkelmodus: de knoppen Website en Programma.</summary>
+    internal void TestOpeners(string outDir)
+    {
+        void Expect(bool ok, string what) { if (!ok) throw new InvalidOperationException("Website/programma: " + what); }
+        string Shot(string n) => Path.Combine(outDir, n + ".png");
+        static T? Child<T>(DependencyObject o, Func<T, bool>? ok = null) where T : DependencyObject
+        {
+            foreach (var c in LogicalTreeHelper.GetChildren(o).OfType<DependencyObject>())
+                if (c is T t && (ok == null || ok(t))) return t; else if (Child(c, ok) is { } found) return found;
+            return null;
+        }
+        void Wait(Func<bool> until) { for (int i = 0; i < 200 && !until(); i++) PreviewRenderer.Pump(50); }
+        // De testmodus draait buiten de berichtenlus; zonder dit komt code na een await op een andere thread terecht.
+        System.Threading.SynchronizationContext.SetSynchronizationContext(new System.Windows.Threading.DispatcherSynchronizationContext(Dispatcher));
+        PreviewRenderer.Pump(3000); // tot de melding van de vorige test weg is
+        var missing = new List<string>();
+        Load(new[] { new CommandItem { Label = "a", Command = "echo a" } });
+
+        Expect(Title.Contains(Setup.CurrentVersionText), "versie hoort in de titelbalk");
+        SelectSlot(4, CommandItem.Empty);
+        PreviewRenderer.SaveWindow(this, Shot("editor-lege-plek"));
+        Ui.SetTheme(UiTheme.Dark);
+        PreviewRenderer.SaveWindow(this, Shot("editor-lege-plek-donker"));
+        Ui.SetTheme(UiTheme.Light);
+        var tile = Child<Button>((DependencyObject)_detailHost.Content, b => System.Windows.Automation.AutomationProperties.GetName(b) == "Website")!;
+        tile.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        Expect(_root.Count == 5 && _root[4].IsWebsite && ReferenceEquals(_selected, _root[4]), "tegel Website moet plek 5 vullen");
+
+        // Terug naar de keuze
+        Button? Back() => Child<Button>((DependencyObject)_detailHost.Content, b => System.Windows.Automation.AutomationProperties.GetName(b) == "Terug");
+        void Press(Button b) => b.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        PreviewRenderer.SaveWindow(this, Shot("editor-terug"));
+        Press(Back()!);
+        Expect(_root.Count == 1 && _selected == null && _emptySlot?.Index == 4 && !_dirty && !_saveButton.IsEnabled, "Terug moet plek 5 weer leeg maken, zonder iets om op te slaan");
+        Press(Child<Button>((DependencyObject)_detailHost.Content, b => System.Windows.Automation.AutomationProperties.GetName(b) == "Map")!);
+        Expect(_root[4].IsGroup && Back() != null, "na Terug moet een map te kiezen zijn");
+        PreviewRenderer.SaveWindow(this, Shot("editor-terug-map"));
+        var folder = _root[4];
+        AddItem(NewCommand(), folder.Items, 2);
+        Press(Back()!);
+        Expect(folder.Items!.Count == 0 && ReferenceEquals(_emptySlot?.Ring, folder.Items) && _emptySlot.Index == 2, "Terug in een map blijft in die map");
+        AddItem(NewCommand(), folder.Items, 2);
+        _fields["command"].Text = "echo x";
+        bool asked = false;
+        Dialog.TestHook = d => { asked = true; PreviewRenderer.SaveWindow(d, Shot("vraag-terug")); d.Close(); };
+        Press(Back()!);
+        Dialog.TestHook = null;
+        Expect(asked && folder.Items!.Count == 3, "ingevuld: eerst vragen, en bij Annuleren blijft alles staan");
+        RebuildTreeSelect(_root[0]);
+        Expect(Back() == null, "geen Terug bij een bestaande knop");
+        Undo(); Redo();
+
+        // Klik in het voorbeeld op een lege plek: alleen kiezen, niets aanmaken
+        Load(new[] { new CommandItem { Label = "a", Command = "echo a" }, new CommandItem { Label = "map", Items = new() { new CommandItem { Label = "m", Command = "echo m" } } } });
+        ClickPreview(6);
+        Expect(!_dirty && _root.Count == 2 && _emptySlot?.Index == 6 && Child<Button>((DependencyObject)_detailHost.Content, b => System.Windows.Automation.AutomationProperties.GetName(b) == "Programma") != null, "lege plek in het voorbeeld toont de keuzes");
+        RebuildTreeSelect(_root[1].Items![0]);
+        ClickPreview(3);
+        Expect(!_dirty && ReferenceEquals(_emptySlot?.Ring, _root[1].Items) && _emptySlot!.Index == 3, "lege plek in een map via het voorbeeld");
+        Load(new[] { new CommandItem { Label = "a", Command = "echo a" } });
+
+        AddItem(NewWebsite());
+        CollectMissing(_root, missing);
+        Expect(missing.Count == 1 && missing[0].EndsWith("nog geen adres ingevuld"), "leeg adres moet gemeld worden");
+        _fields["command"].Text = "file:///c:/windows/notepad.exe";
+        Expect(Problem(_selected!) == "geen geldig webadres", "file: mag niet");
+        PreviewRenderer.SaveWindow(this, Shot("editor-website-fout"));
+        _fields["command"].Text = "https://voorbeeld.nl/ticket/{vraag:Ticketnummer}";
+        Expect(Problem(_selected!) == null, "adres met invulveld is goed");
+        var browser = Child<ComboBox>((DependencyObject)_detailHost.Content)!;
+        Expect(browser.SelectedIndex == 0 && _selected!.Browser == null, "standaard de standaardbrowser");
+        if (Browsers.All() is { Count: > 0 } all)
+        {
+            browser.SelectedIndex = 1;
+            Expect(_selected!.Browser == all[0].Name, "gekozen browser");
+            Wait(() => browser.Items.Cast<ProgramEntry>().All(b => b.Target == "" || b.Icon != null));
+            Expect(browser.Items.Cast<ProgramEntry>().All(b => b.Target == "" || b.Icon != null), "browsericonen ontbreken");
+            browser.IsDropDownOpen = true;
+            PreviewRenderer.Pump(400);
+            PreviewRenderer.SaveElement((FrameworkElement)((System.Windows.Controls.Primitives.Popup)browser.Template.FindName("PART_Popup", browser)).Child, Shot("browser-lijst"));
+            browser.IsDropDownOpen = false;
+        }
+        PreviewRenderer.SaveWindow(this, Shot("editor-website"));
+        _selected!.Browser = "Netscape Navigator";
+        ShowDetail();
+        PreviewRenderer.SaveWindow(this, Shot("editor-website-geen-browser"));
+
+        AddItem(NewProgram());
+        Wait(() => Programs.Loaded != null);
+        Expect(Programs.Loaded!.Count > 10, "te weinig programma's gevonden: " + Programs.Loaded.Count);
+        ProgramPicker Picker() => Child<ProgramPicker>((DependencyObject)_detailHost.Content)!;
+        PreviewRenderer.Pump(100);
+        PreviewRenderer.SaveWindow(this, Shot("editor-programma-leeg"));
+        var picker = Picker();
+        picker.Open();
+        PreviewRenderer.Pump(1500);
+        PreviewRenderer.SaveElement(picker.List, Shot("programma-lijst"));
+        picker.Open();
+        Expect(picker.Search("bestaatechtniet") == 0, "zoeken zonder resultaat");
+        PreviewRenderer.Pump(200);
+        Expect(picker.IsOpen, "keuzelijst sluit tijdens het zoeken");
+        PreviewRenderer.SaveElement(picker.List, Shot("programma-lijst-niets"));
+        picker.Open();
+        PreviewRenderer.Pump(100);
+        Expect(picker.Search("mstsc") >= 1, "extern bureaublad niet gevonden op bestandsnaam");
+        PreviewRenderer.Pump(800);
+        PreviewRenderer.SaveElement(picker.List, Shot("programma-lijst-zoeken"));
+        picker.PickSelected();
+        Expect(Programs.ShortName(_selected!.Command).Equals("mstsc.exe", StringComparison.OrdinalIgnoreCase) && _selected.Command!.StartsWith("%windir%", StringComparison.OrdinalIgnoreCase), "gekozen: " + _selected.Command);
+        Expect(_selected.Label == Programs.Find(_selected.Command)!.Name, "naam moet meeveranderen, niet " + _selected.Label);
+        _fields["parameters"].Text = "/v:{vraag:Server}";
+        Child<CheckBox>((DependencyObject)_detailHost.Content, c => Equals(c.Content, "Als administrator starten"))!.IsChecked = true;
+        _selected.Admin = true;
+        Changed(_selected);
+        Wait(() => ProgramIcons.TryGet(_selected.Command, out _));
+        PreviewRenderer.Pump(200);
+        PreviewRenderer.SaveWindow(this, Shot("editor-programma"));
+        Expect(ProgramIcons.Get(_selected.Command) != null, "icoon van mstsc ontbreekt");
+        _detailTab = 1; ShowDetail();
+        PreviewRenderer.SaveWindow(this, Shot("editor-programma-uitvoeren"));
+        _detailTab = 0; ShowDetail();
+        Ui.SetTheme(UiTheme.Dark);
+        picker = Picker();
+        picker.Open();
+        PreviewRenderer.Pump(400);
+        PreviewRenderer.SaveWindow(this, Shot("editor-programma-donker"));
+        PreviewRenderer.SaveElement(picker.List, Shot("programma-lijst-donker"));
+        picker.Close();
+        Ui.SetTheme(UiTheme.Light);
+
+        Expect(ProgramsIn(_root).Contains("mstsc.exe /v:{vraag:Server} (als administrator)"), "import moet programma's tonen: " + ProgramsIn(_root));
+        Expect(ProgramsIn(new() { new CommandItem { Command = "x" } }) == "", "alleen programma's tonen");
+        string file = Path.Combine(outDir, "export-test.json");
+        ConfigStore.ExportCommands(file, _root);
+        Expect(JsonSerializer.Serialize(ConfigStore.ParseCommandsFile(file), ConfigStore.Json) == JsonSerializer.Serialize(_root, ConfigStore.Json), "export en import moeten gelijk zijn");
+        File.Delete(file);
+
+        // Store-app en een programma dat er niet is
+        if (Programs.Loaded.Find(p => p.Target.Contains("WindowsCalculator")) is { } store)
+        {
+            _selected.Command = store.Target; _selected.Admin = null;
+            Changed(_selected);
+            ShowDetail();
+            bool Told() => Child<TextBlock>((DependencyObject)_detailHost.Content, t => t.Text == "Windows kan deze app niet als administrator starten.") != null;
+            Wait(Told);
+            Expect(Told(), "uitleg bij een Store-app die niet als administrator kan");
+            Expect(!Child<CheckBox>((DependencyObject)_detailHost.Content, c => Equals(c.Content, "Als administrator starten"))!.IsEnabled, "Rekenmachine kan niet als administrator");
+            PreviewRenderer.SaveWindow(this, Shot("editor-programma-store"));
+        }
+        _selected.Command = @"%ProgramFiles%\Bestaat niet\weg.exe";
+        Changed(_selected);
+        ShowDetail();
+        PreviewRenderer.Pump(300);
+        PreviewRenderer.SaveWindow(this, Shot("editor-programma-weg"));
+        Undo();
+        Load(_app.Commands);
+    }
+
+    /// <summary>commands.json is buiten de editor gewijzigd.</summary>
+    public void OnExternalChange()
+    {
+        if (!_dirty) Load(_app.Commands);
+    }
+
+    void OnPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.S && Keyboard.Modifiers == ModifierKeys.Control) { Save(); e.Handled = true; }
+        else if (e.Key == Key.Z && Keyboard.Modifiers == ModifierKeys.Control) { Undo(); e.Handled = true; }
+        else if (e.Key == Key.Y && Keyboard.Modifiers == ModifierKeys.Control ||
+                 e.Key == Key.Z && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift)) { Redo(); e.Handled = true; }
+        else if (e.Key == Key.Delete && _tree.IsKeyboardFocusWithin) { Delete(); e.Handled = true; }
+    }
+
+    void OnClosing(object? sender, System.ComponentModel.CancelEventArgs e)
+    {
+        if (!_dirty) return;
+        var r = Dialog.AskSave(this, L.T("je commands"));
+        if (r == MessageBoxResult.Cancel || (r == MessageBoxResult.Yes && !Save())) e.Cancel = true;
+    }
+
+    void Full(List<CommandItem> ring, string advice = "") =>
+        Dialog.Message(this, DialogKind.Info, L.T("Geen plek meer vrij"), L.F($"'{RingName(ring)}' is vol ({Ring.Count(ring)}/{Slots} knoppen).{advice}"));
+}
