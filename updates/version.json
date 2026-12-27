@@ -1,27 +1,61 @@
 {
-    "version":  "1.19.1",
-    "file":  "Roos-Works-Command-Wheel-1.19.1.exe",
-    "sha256":  "33989853f8a09a9ce7daf65b04f4756975899659bbd26cc47de139e33c557364",
+    "version":  "1.20.0",
+    "file":  "Roos-Works-Command-Wheel-1.20.0.exe",
+    "sha256":  "d1f175a50e9d69931b70549ff3dd68ab47957e6d7d3b65e5a4b98aa57f3f885a",
     "notes":  [
-                  "\"What\u0027s new?\" staat nu in de taal van de app. Tot nu toe was de tekst altijd Nederlands.",
-                  "Vanaf deze versie volgt ook de samenvatting in een updatemelding de taal van de app."
+                  "RDP-knoppen: verbind vanuit het wiel met een server via Extern bureaublad. Met poort, beeld, beheersessie, RD Gateway en Restricted Admin of Remote Credential Guard.",
+                  "Op het tabblad Extra van een RDP-knop: gebruikersnaam, delen en geluid, of een bestaand .rdp-bestand. Windows toont daarbij elke keer een waarschuwing.",
+                  "RDP uit CSV… in de command-editor maakt in één keer knoppen voor een lijst servers, in mappen.",
+                  "Engels is gesplitst in Brits en Amerikaans Engels.",
+                  "Bij importeren zie je met welke servers een set kan verbinden.",
+                  "De uitleg onderin de updatemelding is blauw en valt zo meer op.",
+                  "Datums bij \"What\u0027s new?\" volgen de taal van de app."
               ],
     "notesByLanguage":  {
                             "de":  [
-                                       "„Neuigkeiten“ erscheint jetzt in der Sprache der App. Bisher war der Text immer auf Niederländisch.",
-                                       "Ab dieser Version folgt auch die Zusammenfassung in einer Updatemeldung der Sprache der App."
+                                       "RDP-Schaltflächen: Verbinden Sie sich aus dem Rad per Remotedesktop mit einem Server. Mit Port, Anzeige, Verwaltungssitzung, RD-Gateway und Restricted Admin oder Remote Credential Guard.",
+                                       "Auf der Registerkarte Extra einer RDP-Schaltfläche: Benutzername, Freigeben und Ton oder eine vorhandene .rdp-Datei. Windows zeigt dabei jedes Mal eine Warnung.",
+                                       "RDP aus CSV… im Befehlseditor erstellt in einem Schritt Schaltflächen für eine Liste von Servern, in Ordnern.",
+                                       "Englisch ist jetzt in britisches und amerikanisches Englisch aufgeteilt.",
+                                       "Beim Importieren sehen Sie, mit welchen Servern sich ein Satz verbinden kann.",
+                                       "Der Hinweis unten in der Updatemeldung ist blau und fällt so mehr auf.",
+                                       "Datumsangaben unter „Neuigkeiten“ folgen der Sprache der App."
                                    ],
+                            "en-US":  [
+                                          "RDP buttons: connect to a server from the wheel using Remote Desktop. With port, display, admin session, RD Gateway and Restricted Admin or Remote Credential Guard.",
+                                          "On the Extra tab of an RDP button: username, sharing and sound, or an existing .rdp file. Windows shows a warning every time you use these.",
+                                          "RDP from CSV… in the command editor creates buttons for a list of servers in one go, in folders.",
+                                          "English is now split into UK and US English.",
+                                          "When importing you see which servers a set can connect to.",
+                                          "The explanation at the bottom of the update message is blue, so it stands out more.",
+                                          "Dates in \"What\u0027s new?\" follow the language of the app."
+                                      ],
                             "en":  [
-                                       "\"What\u0027s new?\" now appears in the language of the app. Until now it was always in Dutch.",
-                                       "From this version on, the summary in an update message also follows the language of the app."
+                                       "RDP buttons: connect to a server from the wheel using Remote Desktop. With port, display, admin session, RD Gateway and Restricted Admin or Remote Credential Guard.",
+                                       "On the Extra tab of an RDP button: username, sharing and sound, or an existing .rdp file. Windows shows a warning every time you use these.",
+                                       "RDP from CSV… in the command editor creates buttons for a list of servers in one go, in folders.",
+                                       "English is now split into UK and US English.",
+                                       "When importing you see which servers a set can connect to.",
+                                       "The explanation at the bottom of the update message is blue, so it stands out more.",
+                                       "Dates in \"What\u0027s new?\" follow the language of the app."
                                    ],
                             "es":  [
-                                       "«Novedades» aparece ahora en el idioma de la aplicación. Hasta ahora siempre estaba en neerlandés.",
-                                       "A partir de esta versión, el resumen de un aviso de actualización también sigue el idioma de la aplicación."
+                                       "Botones RDP: conéctate a un servidor desde la rueda con Escritorio remoto. Con puerto, pantalla, sesión de administración, puerta de enlace RD y Restricted Admin o Remote Credential Guard.",
+                                       "En la pestaña Extra de un botón RDP: nombre de usuario, uso compartido y sonido, o un archivo .rdp existente. Windows muestra cada vez una advertencia.",
+                                       "RDP desde CSV… en el editor de comandos crea de una vez botones para una lista de servidores, en carpetas.",
+                                       "El inglés se divide ahora en inglés británico y estadounidense.",
+                                       "Al importar ves a qué servidores puede conectarse un conjunto.",
+                                       "La explicación al final del aviso de actualización es azul y destaca más.",
+                                       "Las fechas de «Novedades» siguen el idioma de la aplicación."
                                    ],
                             "fr":  [
-                                       "« Nouveautés » s\u0027affiche maintenant dans la langue de l\u0027application. Jusqu\u0027ici, le texte était toujours en néerlandais.",
-                                       "À partir de cette version, le résumé dans un message de mise à jour suit aussi la langue de l\u0027application."
+                                       "Boutons RDP : connectez-vous à un serveur depuis la roue via le Bureau à distance. Avec port, affichage, session d\u0027administration, passerelle RD et Restricted Admin ou Remote Credential Guard.",
+                                       "Dans l\u0027onglet Options d\u0027un bouton RDP : nom d\u0027utilisateur, partage et son, ou un fichier .rdp existant. Windows affiche alors chaque fois un avertissement.",
+                                       "RDP depuis CSV… dans l\u0027éditeur de commandes crée en une fois des boutons pour une liste de serveurs, dans des dossiers.",
+                                       "L\u0027anglais est maintenant séparé en anglais britannique et américain.",
+                                       "Lors de l\u0027importation, vous voyez à quels serveurs un jeu peut se connecter.",
+                                       "L\u0027explication en bas du message de mise à jour est bleue et se remarque mieux.",
+                                       "Les dates dans « Nouveautés » suivent la langue de l\u0027application."
                                    ]
                         }
 }
