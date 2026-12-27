@@ -6,7 +6,7 @@ plakken of te typen, een website te openen of een programma te starten.
 *A radial menu for Windows: press a hotkey to paste commands, open websites or start programs. The app is available in English.*
 
 <!-- download -->
-**[Download Roos Works Command Wheel 1.18.3](https://github.com/roos-works/command-wheel/raw/main/updates/Roos-Works-Command-Wheel-1.18.3.exe)**
+**[Download Roos Works Command Wheel 1.18.4](https://github.com/roos-works/command-wheel/raw/main/updates/Roos-Works-Command-Wheel-1.18.4.exe)**
 
 ## Installeren
 

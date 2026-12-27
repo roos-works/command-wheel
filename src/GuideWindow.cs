@@ -331,7 +331,7 @@ internal sealed class GuideWindow : Window
             (L.T("Netwerkverkeer"), Updater.Enabled ? L.T("Alleen de updatecontrole en downloads, via https. Er worden geen gegevens verstuurd.")
                 : L.T("Geen: de app maakt zelf geen verbinding met internet.")),
             (L.T("Meer informatie"), L.T("What's new? toont de wijzigingen per versie. Versie en licentie staan bij About in het systeemvakmenu.")),
-            (L.T("Taal"), L.T("Nederlands, Engels of Urkers, bij Instellingen › Algemeen. Kan ook de taal van Windows volgen."))),
+            (L.T("Taal"), L.T("Nederlands of Engels, bij Instellingen › Algemeen. Kan ook de taal van Windows volgen."))),
     };
 
     /// <summary>Alleen voor de --render ontwikkelmodus: alle pagina's vastleggen en het bladeren controleren.</summary>

@@ -94,17 +94,16 @@ foreach ($k in $run.Keys) { if (-not $run[$k].WaitForExit(90000)) { $run[$k].Kil
 
 ## Talen
 
-- Nederlands staat in de code en is de sleutel; vertalingen staan in `src\talen\en.json` en `urk.json`. Ontbreekt er een, dan zie je Nederlands.
+- Nederlands staat in de code en is de sleutel; de Engelse vertaling staat in `src\talen\en.json`. Ontbreekt er een, dan zie je Nederlands.
 - Nieuwe tekst: `L.T("…")`, met waarden `L.F($"… {x} …")`. Gebruik `L.Mark("…")` als de Nederlandse naam wordt bewaard en pas bij het tonen
   wordt vertaald (stijlen, neonkleuren). Sla nooit een vertaalde naam op als instelling, en zet `L.T` niet in een `static` veld.
 - Nieuwe installaties volgen de taal van Windows. Instellingen zonder taal (van vóór 1.18) blijven Nederlands: veel collega's hebben een Engelse
   Windows en zouden anders na een update ineens een Engelse app hebben. Zelftests draaien in het Nederlands.
 - Na elke tekstwijziging: `dotnet run --project src\tools\talen -- check src`. Dat meldt ontbrekende en vervallen teksten en foute invulplekken.
-- `--render-language <map> <en|urk>` maakt PNG's van de vensters in die taal. Op de PNG van het klembord kan staan wat de gebruiker
+- `--render-language <map> <en>` maakt PNG's van de vensters in die taal. Op de PNG van het klembord kan staan wat de gebruiker
   toevallig gekopieerd heeft: gooi ze na het bekijken weg.
-- Urkers heeft geen officiële spelling. Een Urker kijkt de lijst na: `… -- export src urk <lijst.txt>` maakt hem (NL met URK eronder), `… -- import src urk <lijst.txt>`
-  leest hem terug (.xlsx kan ook). Komen er meer lijsten terug, vergelijk ze dan
-  met de uitgegeven lijst: elke import zet ook ongewijzigde regels terug naar wat er in dat bestand staat. Bronnen: urkertaol.nl/skreven en mijnwoordenboek.nl/dialect/Urkers. Verzin geen Urker woorden; laat bij twijfel het Nederlands staan.
+- Vertaling laten nakijken: `... -- export src en <lijst.txt>` maakt een lijst (NL met Engels eronder), `... -- import src en <lijst.txt>` leest hem terug (.xlsx kan ook).
+- Urkers is vervallen in 1.18.4. `Config.cs` zet een oude instelling `urk` om naar Nederlands: laten staan.
 - Niet vertalen: `LICENSE.txt` (Nederlands geldt), `CHANGELOG.md` en het sleutelwoord `{vraag:…}`.
 
 ## Updates via GitHub

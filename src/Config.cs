@@ -38,7 +38,7 @@ public sealed class AppSettings
     public PasteMethod PasteMethod { get; set; } = PasteMethod.Type;
     public TypingSpeed TypingSpeed { get; set; } = TypingSpeed.Normal;
     public UiTheme UiTheme { get; set; } = UiTheme.System;
-    /// <summary>"system" = de taal van Windows, anders nl, en of urk (zie L).</summary>
+    /// <summary>"system" = de taal van Windows, anders nl of en (zie L).</summary>
     public string Language { get; set; } = L.FollowWindows;
     public bool PressEnterByDefault { get; set; } = false;
     public TargetMode TargetMode { get; set; } = TargetMode.LastWindow;
@@ -77,6 +77,7 @@ public sealed class AppSettings
         if (string.IsNullOrWhiteSpace(FontFamily)) FontFamily = "Segoe UI";
         if (!CommandWiel.Hotkey.TryParseCancel(CancelHotkey, out _)) CancelHotkey = "Esc";
         if (string.IsNullOrWhiteSpace(WheelScreen)) WheelScreen = Screens.Mouse;
+        if (Language == "urk") Language = "nl"; // Urkers is vervallen in 1.18.4; niet ineens Engels op een Engelse Windows
         if (!L.Languages.Any(l => l.Code == Language)) Language = L.FollowWindows;
         Theme = Themes.Get(Theme).Name;
         NeonColor = NeonColors.Get(NeonColor).Name;

@@ -180,7 +180,7 @@ internal static class PreviewRenderer
         return 0;
     }
 
-    /// <summary>"--render-language &lt;map&gt; &lt;en|urk&gt;": alle vensters in een andere taal, om te zien of de teksten passen.</summary>
+    /// <summary>"--render-language &lt;map&gt; &lt;en&gt;": alle vensters in een andere taal, om te zien of de teksten passen.</summary>
     public static int RenderLanguage(string outDir, string code)
     {
         Directory.CreateDirectory(outDir);
@@ -234,7 +234,7 @@ internal static class PreviewRenderer
     {
         Directory.CreateDirectory(outDir);
         var app = new App();
-        // Nederlands zonder achtervoegsel; dat zijn ook de afbeeldingen voor Urkers.
+        // Nederlands zonder achtervoegsel.
         foreach (var code in new[] { "nl", "en" })
         foreach (var theme in new[] { UiTheme.Light, UiTheme.Dark })
         {

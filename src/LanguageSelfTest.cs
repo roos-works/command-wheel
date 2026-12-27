@@ -51,6 +51,9 @@ internal static class LanguageSelfTest
         File.WriteAllText(ConfigStore.SettingsPath, "{ \"FontSize\": 15 }");
         check("Instellingen van voor 1.18 blijven Nederlands", ConfigStore.LoadSettings(out _) is { Language: "nl", FontSize: 15 }, "");
 
+        File.WriteAllText(ConfigStore.SettingsPath, "{ \"Language\": \"urk\" }");
+        check("Het vervallen Urkers wordt Nederlands", ConfigStore.LoadSettings(out _).Language == "nl", "");
+
         var app = new App();
         app.InitForPreview(new AppSettings { Hotkey = "Ctrl+Alt+Shift+F22", Language = "nl" }, DefaultCommands.Create());
         app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
@@ -61,7 +64,7 @@ internal static class LanguageSelfTest
             PreviewRenderer.Pump(300);
             var first = app.OpenSettingsWindow!;
             first.ShowTab(2);
-            foreach (var (index, code, title, menu) in new[] { (2, "en", "Settings", "Settings…"), (3, "urk", "Instellingen", "Instellingen…"), (1, "nl", "Instellingen", "Instellingen…") })
+            foreach (var (index, code, title, menu) in new[] { (2, "en", "Settings", "Settings…"), (1, "nl", "Instellingen", "Instellingen…") })
             {
                 var before = app.OpenSettingsWindow!;
                 var place = (before.Left, before.Top);

@@ -1,8 +1,8 @@
 {
-    "version":  "1.18.3",
-    "file":  "Roos-Works-Command-Wheel-1.18.3.exe",
-    "sha256":  "656ca7a4e8c337bfccf22e26a70d24d7654704061403da2a97969224e3888b98",
+    "version":  "1.18.4",
+    "file":  "Roos-Works-Command-Wheel-1.18.4.exe",
+    "sha256":  "106bd9d08f0d071eabb6d6d27202d38b6b736f95e392fbf15cc0f1727617c689",
     "notes":  [
-                  "Updates staan weer aan: de app meldt voortaan zelf als er een nieuwe versie is."
+                  "De taal Urkers is vervallen. Stond de app op Urkers, dan wordt hij Nederlands."
               ]
 }

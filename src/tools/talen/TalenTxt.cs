@@ -35,7 +35,7 @@ static partial class Talen
     {
         var map = Load(src, code);
         var sb = new StringBuilder();
-        string name = code == "urk" ? "Urkers" : "Engels", tag = code.ToUpperInvariant();
+        string name = code == "en" ? "Engels" : code, tag = code.ToUpperInvariant();
         sb.AppendLine($"ROOS WORKS COMMAND WHEEL - TEKSTEN IN HET {name.ToUpperInvariant()}").AppendLine(new string('=', 60)).AppendLine()
           .AppendLine($"Boven staat steeds het Nederlands (NL), daaronder het {name} ({tag}).").AppendLine()
           .AppendLine($"- Verbeter alleen de tekst achter {tag}. Is de regel goed, laat hem dan zo staan.")

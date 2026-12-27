@@ -1,5 +1,11 @@
 # What's new?
 
+## 1.18.4 (27-12-2026)
+
+**Gewijzigd**
+
+- De taal **Urkers** is vervallen. Stond de app op Urkers, dan wordt hij Nederlands. Een andere taal kiezen kan via Instellingen.
+
 ## 1.18.3 (27-12-2026)
 
 **Nieuw**

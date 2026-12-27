@@ -16,16 +16,16 @@ internal static class L
     public const string FollowWindows = "system";
 
     /// <summary>Taalnamen staan bewust in hun eigen taal.</summary>
-    public static readonly (string Code, string Name)[] Languages = { ("nl", "Nederlands"), ("en", "English"), ("urk", "Urkers") };
+    public static readonly (string Code, string Name)[] Languages = { ("nl", "Nederlands"), ("en", "English") };
 
     static readonly Dictionary<string, string> None = new();
     static readonly Dictionary<string, Dictionary<string, string>> Loaded = new();
     static Dictionary<string, string> _map = None;
 
-    /// <summary>De taal die nu gebruikt wordt: nl, en of urk.</summary>
+    /// <summary>De taal die nu gebruikt wordt: nl of en.</summary>
     public static string Code { get; private set; } = "nl";
 
-    /// <summary>Voor namen van dagen en maanden. Voor Urkers kent Windows geen eigen namen.</summary>
+    /// <summary>Voor namen van dagen en maanden.</summary>
     public static CultureInfo Culture => CultureInfo.GetCultureInfo(Code == "en" ? "en-GB" : "nl-NL");
 
     /// <summary>De taal die bij een instelling hoort. Windows in een andere taal dan Engels geeft Nederlands.</summary>

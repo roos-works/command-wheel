@@ -21,7 +21,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 /// </summary>
 static partial class Talen
 {
-    static readonly string[] Codes = { "en", "urk" };
+    static readonly string[] Codes = { "en" };
     static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     static int Main(string[] a)
