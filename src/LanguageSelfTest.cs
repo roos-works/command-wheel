@@ -38,6 +38,18 @@ internal static class LanguageSelfTest
         }));
 
         check("Onbekende taal in het bestand volgt Windows", L.Resolve("xx") == L.Resolve(L.FollowWindows), "");
+        var windows = System.Globalization.CultureInfo.CurrentUICulture;
+        foreach (var (code, name, culture) in L.Languages)
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo(culture);
+            check($"{code}: volgt een Windows in die taal", L.Resolve(L.FollowWindows) == code, name);
+            check($"{code}: heeft een vlag", Flags.Has(code), "");
+            L.Set(code);
+            check($"{code}: is vertaald", code == "nl" || L.T("Opslaan") != "Opslaan", L.T("Opslaan"));
+        }
+        System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo("pl-PL");
+        check("Windows in een onbekende taal geeft Nederlands", L.Resolve(L.FollowWindows) == "nl", "");
+        System.Globalization.CultureInfo.CurrentUICulture = windows;
         L.Set("en");
         check("Engels", L.T("Opslaan") == "Save" && L.F($"Versie {1}") == "Version 1", L.T("Opslaan"));
         check("Woord met een andere betekenis", L.T("Verwijderen") == "Delete" && L.T("Verwijderen", "programma") == "Uninstall", "");
@@ -64,7 +76,7 @@ internal static class LanguageSelfTest
             PreviewRenderer.Pump(300);
             var first = app.OpenSettingsWindow!;
             first.ShowTab(2);
-            foreach (var (index, code, title, menu) in new[] { (2, "en", "Settings", "Settings…"), (1, "nl", "Instellingen", "Instellingen…") })
+            foreach (var (index, code, title) in new[] { (2, "en", "Settings"), (3, "de", "Einstellungen"), (4, "fr", "Param\u00E8tres"), (5, "es", "Configuraci\u00F3n"), (1, "nl", "Instellingen") })
             {
                 var before = app.OpenSettingsWindow!;
                 var place = (before.Left, before.Top);
@@ -73,7 +85,7 @@ internal static class LanguageSelfTest
                 var now = app.OpenSettingsWindow;
                 check($"{code}: venster opnieuw geopend in de nieuwe taal", now != null && now != before && L.Code == code && now.Title.EndsWith(title), now?.TestState ?? "geen venster");
                 check($"{code}: zelfde plek en tabblad, niets meer te bewaren", now != null && (now.Left, now.Top) == place && now.TestState.EndsWith("tab 2 | wijzigingen False"), "");
-                check($"{code}: menu in het systeemvak", app.TrayMenuText == menu, app.TrayMenuText);
+                check($"{code}: menu in het systeemvak", app.TrayMenuText == title + "\u2026", app.TrayMenuText);
                 check($"{code}: bewaard", ConfigStore.LoadSettings(out _).Language == code, "");
             }
             app.OpenSettingsWindow!.Close();

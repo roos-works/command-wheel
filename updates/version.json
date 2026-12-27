@@ -1,8 +1,9 @@
 {
-    "version":  "1.18.4",
-    "file":  "Roos-Works-Command-Wheel-1.18.4.exe",
-    "sha256":  "106bd9d08f0d071eabb6d6d27202d38b6b736f95e392fbf15cc0f1727617c689",
+    "version":  "1.19.0",
+    "file":  "Roos-Works-Command-Wheel-1.19.0.exe",
+    "sha256":  "0e1fef33211c24e46d81ac748660434d475c1ec4150b6c37dceee7e725da502e",
     "notes":  [
-                  "De taal Urkers is vervallen. Stond de app op Urkers, dan wordt hij Nederlands."
+                  "De app is er nu ook in het Duits, Frans en Spaans.",
+                  "De taalkeuze toont elke taal in de eigen taal, met een vlag."
               ]
 }

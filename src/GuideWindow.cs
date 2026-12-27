@@ -331,7 +331,7 @@ internal sealed class GuideWindow : Window
             (L.T("Netwerkverkeer"), Updater.Enabled ? L.T("Alleen de updatecontrole en downloads, via https. Er worden geen gegevens verstuurd.")
                 : L.T("Geen: de app maakt zelf geen verbinding met internet.")),
             (L.T("Meer informatie"), L.T("What's new? toont de wijzigingen per versie. Versie en licentie staan bij About in het systeemvakmenu.")),
-            (L.T("Taal"), L.T("Nederlands of Engels, bij Instellingen › Algemeen. Kan ook de taal van Windows volgen."))),
+            (L.T("Taal"), L.F($"{L.Languages.Length} talen, bij Instellingen › Algemeen. Kan ook de taal van Windows volgen."))),
     };
 
     /// <summary>Alleen voor de --render ontwikkelmodus: alle pagina's vastleggen en het bladeren controleren.</summary>
@@ -341,6 +341,7 @@ internal sealed class GuideWindow : Window
         void Click(Button b) => ((System.Windows.Automation.Provider.IInvokeProvider)new System.Windows.Automation.Peers.ButtonAutomationPeer(b)).Invoke();
         foreach (var name in Images)
             Expect(Load(name + "-licht") != null && Load(name + "-donker") != null, $"Afbeelding {name} ontbreekt; zie --render-guide");
+        var tooHigh = new List<string>();
         ShowPage(0, animate: false);
         Expect(!_previous.IsEnabled && _next.IsEnabled, "Eerste pagina: alleen vooruit");
         for (int i = 0; i < _pages.Count; i++)
@@ -349,7 +350,7 @@ internal sealed class GuideWindow : Window
             _content.UpdateLayout();
             PreviewRenderer.Pump(250);
             PreviewRenderer.SaveWindow(this, System.IO.Path.Combine(outDir, $"handleiding-{i + 1}{suffix}.png"));
-            Expect(_scroll.ScrollableHeight < 1, $"Handleiding pagina {i + 1} past niet zonder scrollen ({_scroll.ScrollableHeight:0} te hoog)");
+            if (_scroll.ScrollableHeight >= 1) tooHigh.Add($"pagina {i + 1}: {_scroll.ScrollableHeight:0} te hoog");
             if (_next.IsEnabled) { Click(_next); PreviewRenderer.Pump(20); }
         }
         Expect(_index == _pages.Count - 1 && !_next.IsEnabled && _previous.IsEnabled, "Laatste pagina: alleen terug");
@@ -357,6 +358,7 @@ internal sealed class GuideWindow : Window
         Expect(_index == _pages.Count - 1, "Voorbij de laatste pagina bladeren mag niet");
         Click(_previous);
         PreviewRenderer.Pump(20);
+        Expect(tooHigh.Count == 0, "Handleiding past niet zonder scrollen: " + string.Join(", ", tooHigh));
         Expect(_index == _pages.Count - 2, "Pijl terug moet één pagina terug gaan");
     }
 }

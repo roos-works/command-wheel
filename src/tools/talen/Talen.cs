@@ -21,7 +21,8 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 /// </summary>
 static partial class Talen
 {
-    static readonly string[] Codes = { "en" };
+    /// <summary>Elk bestand in src\talen is een taal.</summary>
+    static IEnumerable<string> Codes(string src) => Directory.GetFiles(Path.Combine(src, "talen"), "*.json").Select(Path.GetFileNameWithoutExtension).OrderBy(x => x, StringComparer.Ordinal);
     static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     static int Main(string[] a)
@@ -99,7 +100,7 @@ static partial class Talen
         var keys = Keys(src);
         int problems = 0;
         Console.WriteLine($"{keys.Count} teksten in de code");
-        foreach (var code in Codes)
+        foreach (var code in Codes(src))
         {
             var map = Load(src, code);
             var all = keys.Select(k => k.Key).ToHashSet();

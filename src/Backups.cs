@@ -112,7 +112,7 @@ internal sealed class BackupWindow : Window
     static string When(DateTime t)
     {
         string day = t.Date == DateTime.Today ? L.T("Vandaag") : t.Date == DateTime.Today.AddDays(-1) ? L.T("Gisteren")
-            : t.ToString("dddd d MMMM yyyy", L.Culture);
+            : t.ToString(L.T("dddd d MMMM yyyy"), L.Culture);
         return $"{char.ToUpper(day[0])}{day[1..]}, {t:HH:mm}";
     }
 }

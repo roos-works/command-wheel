@@ -185,9 +185,9 @@ internal sealed class SettingsWindow : Window
 
         // ---- Algemeen
         generalTab.Children.Add(Ui.Card(Section(L.T("Algemeen"), "⚙", out var general)));
-        _language = new ComboBox();
-        _language.Items.Add(L.F($"Taal van Windows volgen (nu: {L.Languages.First(l => l.Code == L.Resolve(L.FollowWindows)).Name})"));
-        foreach (var (_, name) in L.Languages) _language.Items.Add(name);
+        _language = new ComboBox { ItemTemplate = Flags.Template() };
+        _language.Items.Add(new LanguageChoice(Flags.Windows, L.F($"Taal van Windows volgen (nu: {L.Languages.First(l => l.Code == L.Resolve(L.FollowWindows)).Name})")));
+        foreach (var l in L.Languages) _language.Items.Add(new LanguageChoice(Flags.Get(l.Code), l.Name));
         _language.SelectionChanged += (_, _) =>
         {
             if (!_loading && _language.SelectedIndex >= 0)
@@ -745,6 +745,14 @@ internal sealed class SettingsWindow : Window
         UpdateSaveButton();
         if (!_saveButton.IsEnabled) throw new InvalidOperationException("Taal kiezen moet als wijziging tellen");
         _saveButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+    }
+
+    /// <summary>Alleen voor de --render ontwikkelmodus: de open keuzelijst met talen.</summary>
+    internal FrameworkElement TestOpenLanguages()
+    {
+        _language.IsDropDownOpen = true;
+        PreviewRenderer.Pump(300);
+        return (FrameworkElement)((System.Windows.Controls.Primitives.Popup)_language.Template.FindName("PART_Popup", _language)).Child;
     }
 
     internal string TestState => $"{Title} | {_saveButton.Content is not null} | {_saveStatus.Text} | tab {_tabs.SelectedIndex} | wijzigingen {HasUnsavedChanges()}";

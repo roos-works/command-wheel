@@ -180,7 +180,7 @@ internal static class PreviewRenderer
         return 0;
     }
 
-    /// <summary>"--render-language &lt;map&gt; &lt;en&gt;": alle vensters in een andere taal, om te zien of de teksten passen.</summary>
+    /// <summary>"--render-language &lt;map&gt; &lt;taalcode&gt;": alle vensters in een andere taal, om te zien of de teksten passen.</summary>
     public static int RenderLanguage(string outDir, string code)
     {
         Directory.CreateDirectory(outDir);
@@ -199,6 +199,8 @@ internal static class PreviewRenderer
         var settings = new SettingsWindow(app);
         ShowOffscreen(settings);
         for (int i = 0; i < 6; i++) { settings.ShowTab(i); SaveWindow(settings, Shot($"instellingen-{i + 1}")); }
+        settings.ShowTab(0);
+        SaveElement(settings.TestOpenLanguages(), Shot("talen"));
         var guide = new GuideWindow(app.Settings);
         ShowOffscreen(guide);
         guide.TestPages(outDir, "");
@@ -235,7 +237,7 @@ internal static class PreviewRenderer
         Directory.CreateDirectory(outDir);
         var app = new App();
         // Nederlands zonder achtervoegsel.
-        foreach (var code in new[] { "nl", "en" })
+        foreach (var (code, _, _) in L.Languages)
         foreach (var theme in new[] { UiTheme.Light, UiTheme.Dark })
         {
             L.Set(code);
@@ -263,7 +265,7 @@ internal static class PreviewRenderer
         string was = L.Code;
         var lines = new System.Collections.Generic.List<string>();
         double least = double.MaxValue;
-        foreach (var (code, _) in L.Languages)
+        foreach (var (code, _, _) in L.Languages)
         {
             L.Set(code);
             app.InitForPreview(new AppSettings { UiTheme = UiTheme.Light, Language = code, Theme = "Neon" }, items);

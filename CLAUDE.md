@@ -94,15 +94,19 @@ foreach ($k in $run.Keys) { if (-not $run[$k].WaitForExit(90000)) { $run[$k].Kil
 
 ## Talen
 
-- Nederlands staat in de code en is de sleutel; de Engelse vertaling staat in `src\talen\en.json`. Ontbreekt er een, dan zie je Nederlands.
+- Nederlands staat in de code en is de sleutel; de vertalingen staan in `src\talen\<code>.json` (en, de, fr, es). Ontbreekt er een, dan zie je Nederlands.
+- Taal toevoegen: regel in `L.Languages` (naam in de eigen taal), vlag in `Flags.cs` (getekend, want Windows toont geen vlag-emoji),
+  `src\talen\<code>.json`, de verwachte titel in `LanguageSelfTest.cs` en de afbeeldingen met `--render-guide`. De rest volgt de lijst.
+- Duits gebruikt "Sie", Frans "vous", Spaans "je" (informeel). Vertalingen zijn door Claude gemaakt en niet door een moedertaalspreker nagekeken.
+- Instellingen en handleiding moeten in elke taal zonder scrollen passen; `--render` en `--render-language` controleren dat. Kort vertalen dus.
 - Nieuwe tekst: `L.T("…")`, met waarden `L.F($"… {x} …")`. Gebruik `L.Mark("…")` als de Nederlandse naam wordt bewaard en pas bij het tonen
   wordt vertaald (stijlen, neonkleuren). Sla nooit een vertaalde naam op als instelling, en zet `L.T` niet in een `static` veld.
 - Nieuwe installaties volgen de taal van Windows. Instellingen zonder taal (van vóór 1.18) blijven Nederlands: veel collega's hebben een Engelse
   Windows en zouden anders na een update ineens een Engelse app hebben. Zelftests draaien in het Nederlands.
 - Na elke tekstwijziging: `dotnet run --project src\tools\talen -- check src`. Dat meldt ontbrekende en vervallen teksten en foute invulplekken.
-- `--render-language <map> <en>` maakt PNG's van de vensters in die taal. Op de PNG van het klembord kan staan wat de gebruiker
+- `--render-language <map> <taalcode>` maakt PNG's van de vensters in die taal. Op de PNG van het klembord kan staan wat de gebruiker
   toevallig gekopieerd heeft: gooi ze na het bekijken weg.
-- Vertaling laten nakijken: `... -- export src en <lijst.txt>` maakt een lijst (NL met Engels eronder), `... -- import src en <lijst.txt>` leest hem terug (.xlsx kan ook).
+- Vertaling laten nakijken: `... -- export src <taalcode> <lijst.txt>` maakt een lijst (NL met de vertaling eronder), `... -- import src <taalcode> <lijst.txt>` leest hem terug (.xlsx kan ook).
 - Urkers is vervallen in 1.18.4. `Config.cs` zet een oude instelling `urk` om naar Nederlands: laten staan.
 - Niet vertalen: `LICENSE.txt` (Nederlands geldt), `CHANGELOG.md` en het sleutelwoord `{vraag:…}`.
 

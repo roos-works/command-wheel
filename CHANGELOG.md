@@ -1,5 +1,13 @@
 # What's new?
 
+## 1.19 (27-12-2026)
+
+**Nieuw**
+
+- De app is er nu ook in het **Duits**, **Frans** en **Spaans**. Kiezen kan bij Instellingen, Algemeen.
+- De taalkeuze toont elke taal in de eigen taal, met een vlag.
+- Volgt de app de taal van Windows, dan geldt dat ook voor deze talen.
+
 ## 1.18.4 (27-12-2026)
 
 **Gewijzigd**

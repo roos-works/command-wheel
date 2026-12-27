@@ -38,7 +38,7 @@ public sealed class AppSettings
     public PasteMethod PasteMethod { get; set; } = PasteMethod.Type;
     public TypingSpeed TypingSpeed { get; set; } = TypingSpeed.Normal;
     public UiTheme UiTheme { get; set; } = UiTheme.System;
-    /// <summary>"system" = de taal van Windows, anders nl of en (zie L).</summary>
+    /// <summary>"system" = de taal van Windows, anders een taalcode zoals nl of en (zie L.Languages).</summary>
     public string Language { get; set; } = L.FollowWindows;
     public bool PressEnterByDefault { get; set; } = false;
     public TargetMode TargetMode { get; set; } = TargetMode.LastWindow;

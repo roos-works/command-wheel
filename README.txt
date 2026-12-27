@@ -1,6 +1,6 @@
-﻿ROOS WORKS COMMAND WHEEL
+ROOS WORKS COMMAND WHEEL
 ========================
-Versie : 1.18.4
+Versie : 1.19.0
 Datum  : 27-12-2026
 
 Radiaal selectiewiel (zoals een wapenwiel in games) dat op de achtergrond draait.
@@ -9,12 +9,14 @@ laatst actieve venster, of op een plek die je aanklikt. Een knop kan ook een web
 of een programma starten.
 
 
-WIJZIGINGEN IN DEZE VERSIE (1.18.4, Windows)
+WIJZIGINGEN IN DEZE VERSIE (1.19.0, Windows)
 --------------------------------------------
-- De taal Urkers is vervallen. Stond de app op Urkers, dan wordt hij Nederlands.
+- Nieuwe talen: Duits, Frans en Spaans.
+- De taalkeuze toont elke taal in de eigen taal, met een vlag.
 
 VERSIEGESCHIEDENIS
 ------------------
+1.19.0 27-12-2026 Duits, Frans en Spaans; vlaggen in de taalkeuze.
 1.18.4 27-12-2026 Taal Urkers vervallen.
 1.18.3 27-12-2026 Updates via GitHub.
 1.18.2 27-12-2026 Eerste versie onder Roos Works.
@@ -49,7 +51,7 @@ app\Roos Works Command Wheel.exe  Het gebouwde programma (niet in Git).
 README.md                         Voorpagina op GitHub, met de downloadlink.
 updates\                          Wat de app ophaalt: version.json en de nieuwste exe.
 
-src\RoosWorksCommandWheel.csproj        Projectbestand (.NET 8, WPF), versie 1.18.4, single-file.
+src\RoosWorksCommandWheel.csproj        Projectbestand (.NET 8, WPF), versie 1.19.0, single-file.
 src\app.manifest                  DPI-instellingen en uitvoerniveau.
 src\wheel.ico                     Programma-icoon.
 src\Program.cs                    Startpunt.
@@ -60,8 +62,9 @@ src\SetupWindow.cs                Venster voor installeren / update / verwijdere
 src\SetupSelfTest.cs              Ontwikkelhulp: installatietest in een testmap.
 src\WheelWindow.cs                Pop-upvenster met het wiel en de bediening (incl. iconen).
 src\WheelControl.cs               Tekent het wiel (incl. tandwiel, moersleutel en sneltoetsen).
-src\L.cs                          Taalkeuze en vertalen van teksten.
-src\talen\en.json                 Vertaling: Nederlandse tekst en het Engels.
+src\L.cs                          Lijst van talen, taalkeuze en vertalen van teksten.
+src\Flags.cs                      Tekent de vlaggen in de taalkeuze.
+src\talen\*.json                  Vertalingen per taal: Nederlandse tekst en de vertaling.
 src\LanguageSelfTest.cs           Ontwikkelhulp: "--selftest-language <bestand>" (testmap).
 src\CommandSearch.cs              Zoeken in alle commands en mappen.
 src\FillIn.cs                     Invulvelden {vraag:Naam} en het venster dat de waarden vraagt.
@@ -101,7 +104,7 @@ src\TrayIcon.cs                   Icoon en menu in het systeemvak.
 src\Native.cs                     Windows API-aanroepen.
 src\PreviewRenderer.cs            Ontwikkelhulp: "--render <map>" maakt PNG's,
                                   "--render-guide src\guide" die voor de handleiding,
-                                  "--render-language <map> <en>" alle vensters in het Engels.
+                                  "--render-language <map> <taalcode>" alle vensters in die taal.
 src\tools\talen\                  Controleert vertalingen en maakt of leest een nakijklijst (TXT of Excel).
 src\tools\publish-update.ps1      Zet een nieuwe versie klaar in de map updates.
 src\tools\test-license.ps1        Test de licentievraag met de echte vensters (testmap).

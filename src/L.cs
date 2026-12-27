@@ -15,22 +15,32 @@ internal static class L
     /// <summary>Instelling: de taal van Windows volgen.</summary>
     public const string FollowWindows = "system";
 
-    /// <summary>Taalnamen staan bewust in hun eigen taal.</summary>
-    public static readonly (string Code, string Name)[] Languages = { ("nl", "Nederlands"), ("en", "English") };
+    /// <summary>
+    /// De enige lijst met talen; de volgorde is die van de keuzelijst. Taalnamen staan bewust in hun eigen taal.
+    /// Nieuwe taal: regel hier, vlag in Flags.cs en src\talen\<code>.json.
+    /// </summary>
+    public static readonly (string Code, string Name, string Culture)[] Languages =
+    {
+        ("nl", "Nederlands", "nl-NL"), ("en", "English", "en-GB"), ("de", "Deutsch", "de-DE"), ("fr", "Fran\u00E7ais", "fr-FR"), ("es", "Espa\u00F1ol", "es-ES"),
+    };
 
     static readonly Dictionary<string, string> None = new();
     static readonly Dictionary<string, Dictionary<string, string>> Loaded = new();
     static Dictionary<string, string> _map = None;
 
-    /// <summary>De taal die nu gebruikt wordt: nl of en.</summary>
+    /// <summary>De taal die nu gebruikt wordt: een Code uit Languages.</summary>
     public static string Code { get; private set; } = "nl";
 
     /// <summary>Voor namen van dagen en maanden.</summary>
-    public static CultureInfo Culture => CultureInfo.GetCultureInfo(Code == "en" ? "en-GB" : "nl-NL");
+    public static CultureInfo Culture => CultureInfo.GetCultureInfo(Languages.First(l => l.Code == Code).Culture);
 
-    /// <summary>De taal die bij een instelling hoort. Windows in een andere taal dan Engels geeft Nederlands.</summary>
-    public static string Resolve(string? setting) =>
-        Languages.Any(l => l.Code == setting) ? setting! : CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "en" ? "en" : "nl";
+    /// <summary>De taal die bij een instelling hoort. Kent de app de taal van Windows niet, dan Nederlands.</summary>
+    public static string Resolve(string? setting)
+    {
+        if (Languages.Any(l => l.Code == setting)) return setting!;
+        string windows = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+        return Languages.Any(l => l.Code == windows) ? windows : "nl";
+    }
 
     public static void Set(string? setting)
     {
