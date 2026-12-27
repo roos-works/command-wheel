@@ -13,10 +13,11 @@ WIJZIGINGEN IN DEZE VERSIE (1.19.0, Windows)
 --------------------------------------------
 - Nieuwe talen: Duits, Frans en Spaans.
 - De taalkeuze toont elke taal in de eigen taal, met een vlag.
+- De licentie is nu de GPL 3.0.
 
 VERSIEGESCHIEDENIS
 ------------------
-1.19.0 27-12-2026 Duits, Frans en Spaans; vlaggen in de taalkeuze.
+1.19.0 27-12-2026 Duits, Frans en Spaans; vlaggen in de taalkeuze; licentie GPL 3.0.
 1.18.4 27-12-2026 Taal Urkers vervallen.
 1.18.3 27-12-2026 Updates via GitHub.
 1.18.2 27-12-2026 Eerste versie onder Roos Works.
@@ -46,7 +47,7 @@ BESTANDEN
 ---------
 CLAUDE.md                         Uitleg en afspraken voor Claude Code.
 CHANGELOG.md                      Uitgebreide wijzigingen per versie; wordt ook in de exe ingebouwd.
-LICENSE.txt                       Licentie; wordt ook in de exe ingebouwd.
+LICENSE.txt                       Licentie (GPL 3.0, officiële tekst); wordt ook in de exe ingebouwd.
 app\Roos Works Command Wheel.exe  Het gebouwde programma (niet in Git).
 README.md                         Voorpagina op GitHub, met de downloadlink.
 updates\                          Wat de app ophaalt: version.json en de nieuwste exe.

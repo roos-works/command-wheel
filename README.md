@@ -22,4 +22,13 @@ De exe is niet digitaal ondertekend. Windows kan daarom een waarschuwing van Sma
 De app kijkt na het opstarten en daarna elke 24 uur in deze repo of er een nieuwe versie is. Er wordt altijd eerst gevraagd
 of je wilt bijwerken.
 
-Wat er per versie verandert staat in [CHANGELOG.md](CHANGELOG.md). Op het gebruik is [LICENSE.txt](LICENSE.txt) van toepassing.
+Wat er per versie verandert staat in [CHANGELOG.md](CHANGELOG.md).
+
+## Licentie
+
+Copyright (C) 2026 Roos Works
+
+Dit programma is vrije software onder de [GNU General Public License versie 3](LICENSE.txt) (GPL-3.0-only). Je mag het gebruiken,
+aanpassen en verspreiden onder die voorwaarden. Het wordt geleverd zonder enige garantie.
+
+*This program is free software, licensed under the GNU General Public License version 3 only. It comes with no warranty.*

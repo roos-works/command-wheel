@@ -105,7 +105,7 @@ internal static class PreviewRenderer
         SaveWindow(newVersion, Path.Combine(outDir, "update-melding.png"));
         var license = new LicenseWindow { WindowStartupLocation = WindowStartupLocation.Manual };
         ShowOffscreen(license);
-        if (!LicenseWindow.LicenseText.Contains("4. Niet verkopen")) throw new InvalidOperationException("Licentietekst onvolledig");
+        if (!LicenseWindow.LicenseText.Contains("15. Disclaimer of Warranty") || !LicenseWindow.LicenseText.Contains("END OF TERMS AND CONDITIONS")) throw new InvalidOperationException("Licentietekst onvolledig");
         SaveWindow(license, Path.Combine(outDir, "licentie.png"));
         foreach (bool changed in new[] { false, true })
         {

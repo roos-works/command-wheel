@@ -258,7 +258,7 @@ internal sealed class SettingsWindow : Window
         var license = Ui.Btn(L.T("Licentie bekijken…"));
         license.HorizontalAlignment = HorizontalAlignment.Left;
         license.Click += (_, _) => LicenseWindow.Show(this);
-        general.Children.Add(Ui.Row(L.T("Licentie"), license, L.T("Gratis voor persoonlijk en zakelijk gebruik.\n© 2026 Roos Works")));
+        general.Children.Add(Ui.Row(L.T("Licentie"), license, L.T("Vrije software onder de GPL 3.0.\n© 2026 Roos Works")));
 
         // ---- Wiel
         p = AddTab(L.T("Wiel"));

@@ -57,7 +57,7 @@ foreach ($k in $run.Keys) { if (-not $run[$k].WaitForExit(90000)) { $run[$k].Kil
 - `--selftest-setup` werkt alleen met `COMMANDWIEL_TEST_ROOT`. Test ook met een andere bestandsnaam (zie valkuilen).
 - `--selftest-wt <bestand>` opent kort twee zichtbare Terminal-vensters; alleen draaien na wijzigingen in `TerminalLauncher.cs`.
 - `src\tools\test-license.ps1` klikt in de echte licentievensters (testmap, ongeveer een halve minuut). Draaien na wijzigingen in
-  `LicenseWindow.cs`, `Setup*.cs` of het begin van `App.OnStartup`.
+  `LicenseWindow.cs`, `Setup*.cs` of het begin van `App.OnStartup`. Niet tegelijk met `--selftest-window`: ze pakken elkaars focus af.
 - Niet automatisch te testen: UAC, echte muisklikken, typen in een echt venster en het zichzelf vervangen bij een update.
   Vraag de eigenaar dat te proberen en meld eerlijk wat niet getest is.
 
@@ -108,7 +108,7 @@ foreach ($k in $run.Keys) { if (-not $run[$k].WaitForExit(90000)) { $run[$k].Kil
   toevallig gekopieerd heeft: gooi ze na het bekijken weg.
 - Vertaling laten nakijken: `... -- export src <taalcode> <lijst.txt>` maakt een lijst (NL met de vertaling eronder), `... -- import src <taalcode> <lijst.txt>` leest hem terug (.xlsx kan ook).
 - Urkers is vervallen in 1.18.4. `Config.cs` zet een oude instelling `urk` om naar Nederlands: laten staan.
-- Niet vertalen: `LICENSE.txt` (Nederlands geldt), `CHANGELOG.md` en het sleutelwoord `{vraag:…}`.
+- Niet vertalen: `LICENSE.txt` (officiële Engelse tekst), `CHANGELOG.md` en het sleutelwoord `{vraag:…}`.
 
 ## Updates via GitHub
 
@@ -148,9 +148,9 @@ Let op:
 - Git en `gh` zijn aangemeld als `roos-works`. De repo gebruikt het noreply-adres van GitHub; laat dat zo.
 ## Licentie
 
-`LICENSE.txt` is de enige bron: de exe bouwt hem in. Rechthebbende is Roos Works. Gratis gebruik (ook zakelijk), aanpassen en gratis delen
-mag; verkopen niet. Wijzig de voorwaarden alleen op verzoek van de eigenaar: elke tekstwijziging laat alle gebruikers opnieuw akkoord gaan.
-De tekst is door Claude opgesteld en niet juridisch nagekeken.
+Sinds 1.19: GNU GPL versie 3 (GPL-3.0-only), rechthebbende Roos Works. `LICENSE.txt` is de letterlijke officiële tekst en de exe bouwt hem in:
+nooit wijzigen, vertalen of aanvullen (ook GitHub herkent hem daaraan). De copyrightregel staat in `README.md` en in `LicenseWindow.cs`.
+Elke tekstwijziging laat alle gebruikers opnieuw akkoord gaan. Code of onderdelen van anderen alleen toevoegen als hun licentie bij de GPL 3.0 past.
 
 ## Nog open
 

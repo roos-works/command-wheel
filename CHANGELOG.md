@@ -8,6 +8,11 @@
 - De taalkeuze toont elke taal in de eigen taal, met een vlag.
 - Volgt de app de taal van Windows, dan geldt dat ook voor deze talen.
 
+**Gewijzigd**
+
+- De licentie is nu de **GNU General Public License 3.0** (GPL). Je mag de app gebruiken, aanpassen en verspreiden. Wie hem verspreidt, moet ook de broncode onder dezelfde licentie beschikbaar stellen. Na het bijwerken wordt één keer om akkoord gevraagd.
+- Onderaan de vensters staat nu Roos Works als maker.
+
 ## 1.18.4 (27-12-2026)
 
 **Gewijzigd**

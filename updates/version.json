@@ -1,9 +1,10 @@
 {
     "version":  "1.19.0",
     "file":  "Roos-Works-Command-Wheel-1.19.0.exe",
-    "sha256":  "0e1fef33211c24e46d81ac748660434d475c1ec4150b6c37dceee7e725da502e",
+    "sha256":  "05dd17edf07f18de81352a548c7032be0573c8a258b6ebc68a9746c10b3a68d6",
     "notes":  [
                   "De app is er nu ook in het Duits, Frans en Spaans.",
-                  "De taalkeuze toont elke taal in de eigen taal, met een vlag."
+                  "De taalkeuze toont elke taal in de eigen taal, met een vlag.",
+                  "De licentie is nu de GPL 3.0. Je wordt na het bijwerken een keer om akkoord gevraagd."
               ]
 }

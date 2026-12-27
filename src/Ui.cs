@@ -338,7 +338,7 @@ internal static class Ui
         sp.Children.Add(footer);
         var credit = new TextBlock { HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 12), FontSize = 11.5, Foreground = Muted };
         credit.Inlines.Add(new System.Windows.Documents.Run("Created by "));
-        credit.Inlines.Add(new System.Windows.Documents.Run("Tom de Roos") { FontWeight = FontWeights.SemiBold });
+        credit.Inlines.Add(new System.Windows.Documents.Run("Roos Works") { FontWeight = FontWeights.SemiBold });
         var line = new Grid();
         line.Children.Add(credit);
         if (left != null)

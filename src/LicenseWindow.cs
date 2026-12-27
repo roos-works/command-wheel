@@ -31,9 +31,9 @@ internal sealed class LicenseWindow : Window
         WindowStartupLocation = ask ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner;
         ShowInTaskbar = ask;
 
-        var paragraphs = LicenseText.Split("\n\n", StringSplitOptions.RemoveEmptyEntries);
+        // De eerste alinea is de titel van de licentie zelf; die staat al boven aan het venster.
         var text = new StackPanel();
-        foreach (var p in paragraphs.Skip(1)) text.Children.Add(Paragraph(p));
+        foreach (var p in LicenseText.Split("\n\n").Select(p => p.Trim()).Where(p => p.Length > 0).Skip(1)) text.Children.Add(Paragraph(p));
 
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(24, 12, 24, 18) };
         Button Add(string label, string style, Action click)
@@ -59,9 +59,9 @@ internal sealed class LicenseWindow : Window
         }
 
         var root = new DockPanel();
-        var header = Ui.PageHeader(paragraphs[0].Trim(),
-            !ask ? L.T("Gratis voor persoonlijk en zakelijk gebruik. Verkopen is niet toegestaan.")
-            : changed ? L.T("De voorwaarden zijn gewijzigd. Ga akkoord om Roos Works Command Wheel te blijven gebruiken.")
+        var header = Ui.PageHeader("GNU General Public License 3.0",
+            !ask ? L.T("Vrije software: gebruiken, aanpassen en delen mag onder deze licentie, zonder garantie. De tekst is Engels.\n© 2026 Roos Works · broncode: github.com/roos-works/command-wheel")
+            : changed ? L.T("De licentie is nu de GPL 3.0. Ga akkoord om Roos Works Command Wheel te blijven gebruiken. De tekst is Engels.")
             : again ? L.T("Door een fout in een eerdere versie vragen we iedereen één keer opnieuw om akkoord. De voorwaarden zijn niet gewijzigd.")
             : L.T("Lees de voorwaarden en ga akkoord om Roos Works Command Wheel te gebruiken."));
         DockPanel.SetDock(header, Dock.Top);
