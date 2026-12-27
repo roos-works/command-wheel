@@ -17,7 +17,10 @@ internal sealed class UpdateManifest
     public string? Version { get; set; }
     public string? File { get; set; }
     public string? Sha256 { get; set; }
+    /// <summary>Nederlands; versies tot en met 1.19.0 kennen alleen dit veld.</summary>
     public List<string>? Notes { get; set; }
+    /// <summary>Dezelfde punten per taalcode (sinds 1.19.1).</summary>
+    public Dictionary<string, List<string>>? NotesByLanguage { get; set; }
 }
 
 internal sealed record UpdateInfo(Version Version, string File, string Sha256, IReadOnlyList<string> Notes);
@@ -79,7 +82,7 @@ internal static class Updater
             m.Sha256 is not { Length: 64 } sha || !sha.All(char.IsAsciiHexDigit))
             throw new InvalidOperationException(L.T("de versiegegevens van de update zijn ongeldig."));
         return new UpdateInfo(Normalize(v), file, sha,
-            (m.Notes ?? new()).Where(n => !string.IsNullOrWhiteSpace(n)).Take(8).ToList());
+            (m.NotesByLanguage?.GetValueOrDefault(L.Code) ?? m.Notes ?? new()).Where(n => !string.IsNullOrWhiteSpace(n)).Take(8).ToList());
     }
 
     static Version Normalize(Version v) => new(v.Major, v.Minor, Math.Max(0, v.Build));

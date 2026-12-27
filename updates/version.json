@@ -1,10 +1,27 @@
 {
-    "version":  "1.19.0",
-    "file":  "Roos-Works-Command-Wheel-1.19.0.exe",
-    "sha256":  "05dd17edf07f18de81352a548c7032be0573c8a258b6ebc68a9746c10b3a68d6",
+    "version":  "1.19.1",
+    "file":  "Roos-Works-Command-Wheel-1.19.1.exe",
+    "sha256":  "33989853f8a09a9ce7daf65b04f4756975899659bbd26cc47de139e33c557364",
     "notes":  [
-                  "De app is er nu ook in het Duits, Frans en Spaans.",
-                  "De taalkeuze toont elke taal in de eigen taal, met een vlag.",
-                  "De licentie is nu de GPL 3.0. Je wordt na het bijwerken een keer om akkoord gevraagd."
-              ]
+                  "\"What\u0027s new?\" staat nu in de taal van de app. Tot nu toe was de tekst altijd Nederlands.",
+                  "Vanaf deze versie volgt ook de samenvatting in een updatemelding de taal van de app."
+              ],
+    "notesByLanguage":  {
+                            "de":  [
+                                       "„Neuigkeiten“ erscheint jetzt in der Sprache der App. Bisher war der Text immer auf Niederländisch.",
+                                       "Ab dieser Version folgt auch die Zusammenfassung in einer Updatemeldung der Sprache der App."
+                                   ],
+                            "en":  [
+                                       "\"What\u0027s new?\" now appears in the language of the app. Until now it was always in Dutch.",
+                                       "From this version on, the summary in an update message also follows the language of the app."
+                                   ],
+                            "es":  [
+                                       "«Novedades» aparece ahora en el idioma de la aplicación. Hasta ahora siempre estaba en neerlandés.",
+                                       "A partir de esta versión, el resumen de un aviso de actualización también sigue el idioma de la aplicación."
+                                   ],
+                            "fr":  [
+                                       "« Nouveautés » s\u0027affiche maintenant dans la langue de l\u0027application. Jusqu\u0027ici, le texte était toujours en néerlandais.",
+                                       "À partir de cette version, le résumé dans un message de mise à jour suit aussi la langue de l\u0027application."
+                                   ]
+                        }
 }

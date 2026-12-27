@@ -1,6 +1,6 @@
 ROOS WORKS COMMAND WHEEL
 ========================
-Versie : 1.19.0
+Versie : 1.19.1
 Datum  : 27-12-2026
 
 Radiaal selectiewiel (zoals een wapenwiel in games) dat op de achtergrond draait.
@@ -9,14 +9,13 @@ laatst actieve venster, of op een plek die je aanklikt. Een knop kan ook een web
 of een programma starten.
 
 
-WIJZIGINGEN IN DEZE VERSIE (1.19.0, Windows)
+WIJZIGINGEN IN DEZE VERSIE (1.19.1, Windows)
 --------------------------------------------
-- Nieuwe talen: Duits, Frans en Spaans.
-- De taalkeuze toont elke taal in de eigen taal, met een vlag.
-- De licentie is nu de GPL 3.0.
+- "What's new?" en de punten in een updatemelding staan in de taal van de app.
 
 VERSIEGESCHIEDENIS
 ------------------
+1.19.1 27-12-2026 "What's new?" en updatemelding in de taal van de app.
 1.19.0 27-12-2026 Duits, Frans en Spaans; vlaggen in de taalkeuze; licentie GPL 3.0.
 1.18.4 27-12-2026 Taal Urkers vervallen.
 1.18.3 27-12-2026 Updates via GitHub.
@@ -52,7 +51,7 @@ app\Roos Works Command Wheel.exe  Het gebouwde programma (niet in Git).
 README.md                         Voorpagina op GitHub, met de downloadlink.
 updates\                          Wat de app ophaalt: version.json en de nieuwste exe.
 
-src\RoosWorksCommandWheel.csproj        Projectbestand (.NET 8, WPF), versie 1.19.0, single-file.
+src\RoosWorksCommandWheel.csproj        Projectbestand (.NET 8, WPF), versie 1.19.1, single-file.
 src\app.manifest                  DPI-instellingen en uitvoerniveau.
 src\wheel.ico                     Programma-icoon.
 src\Program.cs                    Startpunt.
@@ -66,6 +65,7 @@ src\WheelControl.cs               Tekent het wiel (incl. tandwiel, moersleutel e
 src\L.cs                          Lijst van talen, taalkeuze en vertalen van teksten.
 src\Flags.cs                      Tekent de vlaggen in de taalkeuze.
 src\talen\*.json                  Vertalingen per taal: Nederlandse tekst en de vertaling.
+src\talen\changelog.<taal>.md     De changelog per taal; wordt ook in de exe ingebouwd.
 src\LanguageSelfTest.cs           Ontwikkelhulp: "--selftest-language <bestand>" (testmap).
 src\CommandSearch.cs              Zoeken in alle commands en mappen.
 src\FillIn.cs                     Invulvelden {vraag:Naam} en het venster dat de waarden vraagt.
@@ -124,8 +124,9 @@ Opnieuw bouwen (in de map src; verhoog eerst <Version> in RoosWorksCommandWheel.
 EEN UPDATE UITBRENGEN VIA GITHUB
 --------------------------------
 Broncode en updates staan samen in de openbare repo roos-works/command-wheel.
-1. Verhoog <Version> in src\RoosWorksCommandWheel.csproj, vul CHANGELOG.md aan en bouw opnieuw.
-2. src\tools\publish-update.ps1 -Notes 'Wat er nieuw is', 'Nog iets'
+1. Verhoog <Version> in src\RoosWorksCommandWheel.csproj, vul CHANGELOG.md en
+   src\talen\changelog.<taal>.md aan en bouw opnieuw.
+2. src\tools\publish-update.ps1 (haalt de punten voor de updatemelding uit de changelogs)
 3. Commit en push naar main. Daarna zien gebruikers de update, tot ongeveer 5 minuten later.
 De repo moet openbaar blijven en mag niet hernoemd worden: het adres zit in elke exe. Ook de map
 "updates" en de branch "main" moeten zo blijven heten. Wie in de repo kan schrijven, kan software

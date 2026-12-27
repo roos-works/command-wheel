@@ -193,7 +193,7 @@ internal sealed class SettingsWindow : Window
             if (!_loading && _language.SelectedIndex >= 0)
                 _w.Language = _language.SelectedIndex == 0 ? L.FollowWindows : L.Languages[_language.SelectedIndex - 1].Code;
         };
-        general.Children.Add(Ui.Row(L.T("Taal"), _language, L.T("Actief na Opslaan. Namen van je eigen knoppen, de licentie en What's new? worden niet vertaald.")));
+        general.Children.Add(Ui.Row(L.T("Taal"), _language, L.T("Actief na Opslaan. Namen van je eigen knoppen en de licentie worden niet vertaald.")));
         var edit = Ui.Btn(L.T("Commands bewerken…"), "Primary", "✏");
         edit.HorizontalAlignment = HorizontalAlignment.Left;
         edit.Click += (_, _) => _app.EditCommands();

@@ -55,6 +55,15 @@ internal static class LanguageSelfTest
         check("Woord met een andere betekenis", L.T("Verwijderen") == "Delete" && L.T("Verwijderen", "programma") == "Uninstall", "");
         string missing = "bestaat niet";
         check("Ontbrekende vertaling blijft Nederlands", L.T(missing) == missing, "");
+        var dutch = ChangelogWindow.Releases("nl");
+        foreach (var (code, _, _) in L.Languages)
+        {
+            if (code == "nl") continue;
+            var news = ChangelogWindow.Releases(code);
+            string Shape(System.Collections.Generic.List<ChangelogWindow.Release> list) => string.Join(" / ", System.Linq.Enumerable.Select(list, r => r.Title + ":" + string.Concat(System.Linq.Enumerable.Select(r.Lines, l => l.StartsWith("- ") ? '-' : '*'))));
+            check($"{code}: What's new heeft dezelfde versies en regels", Shape(news) == Shape(dutch), "");
+            check($"{code}: What's new is vertaald", news[0].Lines[1] != dutch[0].Lines[1], news[0].Lines[1]);
+        }
         check("Standaardnaam herkend in elke taal", L.IsAny("Paste clipboard", "Klembord plakken") && L.IsAny("Klembord plakken", "Klembord plakken") && !L.IsAny("Mijn knop", "Klembord plakken"), "");
         L.Set("nl");
 

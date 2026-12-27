@@ -1,0 +1,40 @@
+# Novedades
+
+## 1.19.1 (27-12-2026)
+
+**Corregido**
+
+- «Novedades» aparece ahora en el idioma de la aplicación. Hasta ahora siempre estaba en neerlandés.
+- A partir de esta versión, el resumen de un aviso de actualización también sigue el idioma de la aplicación.
+
+## 1.19 (27-12-2026)
+
+**Nuevo**
+
+- La aplicación ya está disponible también en **alemán**, **francés** y **español**. Elige el idioma en Configuración, General.
+- La lista de idiomas muestra cada idioma en su propio idioma, con una bandera.
+- Si la aplicación sigue el idioma de Windows, ahora también incluye estos idiomas.
+
+**Cambiado**
+
+- La licencia es ahora la **GNU General Public License 3.0** (GPL). Puedes usar, modificar y distribuir la aplicación. Quien la distribuya también debe ofrecer el código fuente con la misma licencia. Después de actualizar se te pide una vez que la aceptes.
+- La parte inferior de las ventanas indica ahora Roos Works como creador.
+
+## 1.18.4 (27-12-2026)
+
+**Cambiado**
+
+- Se ha eliminado el idioma **Urkers**. Si la aplicación estaba en Urkers, pasa a neerlandés. Puedes elegir otro idioma en la configuración.
+
+## 1.18.3 (27-12-2026)
+
+**Nuevo**
+
+- **Las actualizaciones vuelven a estar activas.** La aplicación comprueba en GitHub, al iniciarse y después cada 24 horas, si hay una versión nueva. Siempre se pregunta antes de actualizar.
+- También puedes buscar actualizaciones en Configuración y en Acerca de.
+
+## 1.18.2 (27-12-2026)
+
+**Nuevo**
+
+- Primera versión de **Roos Works Command Wheel**.

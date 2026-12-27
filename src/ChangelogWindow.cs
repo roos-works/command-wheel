@@ -8,7 +8,7 @@ using System.Windows.Documents;
 
 namespace CommandWiel;
 
-/// <summary>Toont CHANGELOG.md, die in de exe is ingebouwd (één bron voor de repo's en het programma).</summary>
+/// <summary>Toont de changelog in de taal van de app: CHANGELOG.md (Nederlands) of src\talen\changelog.&lt;taal&gt;.md, ingebouwd in de exe.</summary>
 internal sealed class ChangelogWindow : Window
 {
     /// <param name="Title">Zoals in het bestand, bv. "1.13.2 (22-12-2026)".</param>
@@ -17,22 +17,22 @@ internal sealed class ChangelogWindow : Window
         public string Version => Title.Split(' ')[0];
     }
 
-    static string Text
+    /// <summary>Ontbreekt een vertaling, dan het Nederlands.</summary>
+    static string Text(string code)
     {
-        get
-        {
-            using var s = typeof(ChangelogWindow).Assembly.GetManifestResourceStream("CHANGELOG.md")
-                          ?? throw new InvalidOperationException("CHANGELOG.md ontbreekt in de exe.");
-            using var r = new StreamReader(s);
-            return r.ReadToEnd().Replace("\r\n", "\n");
-        }
+        var assembly = typeof(ChangelogWindow).Assembly;
+        using var s = (code == "nl" ? null : assembly.GetManifestResourceStream($"talen/changelog.{code}.md"))
+                      ?? assembly.GetManifestResourceStream("CHANGELOG.md")
+                      ?? throw new InvalidOperationException("CHANGELOG.md ontbreekt in de exe.");
+        using var r = new StreamReader(s);
+        return r.ReadToEnd().Replace("\r\n", "\n");
     }
 
     /// <summary>Alles boven het eerste versiekopje (titel en legenda) hoort niet bij een versie en wordt overgeslagen.</summary>
-    internal static List<Release> Releases()
+    internal static List<Release> Releases(string? code = null)
     {
         var list = new List<Release>();
-        foreach (var line in Text.Split('\n').Select(l => l.Trim()))
+        foreach (var line in Text(code ?? L.Code).Split('\n').Select(l => l.Trim()))
         {
             if (line.StartsWith("## ")) list.Add(new Release(line[3..], new()));
             else if (list.Count > 0 && line.Length > 0) list[^1].Lines.Add(line);

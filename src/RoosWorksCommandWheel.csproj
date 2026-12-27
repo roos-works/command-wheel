@@ -12,7 +12,7 @@
     <StartupObject>CommandWiel.Program</StartupObject>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>wheel.ico</ApplicationIcon>
-    <Version>1.19.0</Version>
+    <Version>1.19.1</Version>
     <!-- Eén exe, zonder ingebouwde runtime (vereist .NET 8 Desktop Runtime of nieuwer) -->
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>false</SelfContained>
@@ -40,6 +40,7 @@
     <EmbeddedResource Include="..\LICENSE.txt" LogicalName="LICENSE.txt" />
     <EmbeddedResource Include="..\CHANGELOG.md" LogicalName="CHANGELOG.md" />
     <!-- Schermafbeeldingen van de handleiding; opnieuw te maken met de optie render-guide (zie CLAUDE.md). -->
+    <EmbeddedResource Include="talen\changelog.*.md" WithCulture="false" LogicalName="talen/%(Filename)%(Extension)" />
     <EmbeddedResource Include="talen\*.json" LogicalName="talen/%(Filename)%(Extension)" />
     <EmbeddedResource Include="guide\*.png" LogicalName="guide/%(Filename)%(Extension)" />
   </ItemGroup>

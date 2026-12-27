@@ -473,7 +473,7 @@
   "Stopt een lopende typactie direct, bijvoorbeeld bij een heel lange klembordtekst. De toets is alleen tijdens het typen in gebruik; daarbuiten werkt hij gewoon zoals altijd.": "Arrête immédiatement la saisie en cours, par exemple pour un texte très long. La touche n'est réservée que pendant la saisie ; sinon elle fonctionne comme d'habitude.",
   "Taal van Windows volgen (nu: {0})": "Langue de Windows (actuelle : {0})",
   "Taal": "Langue",
-  "Actief na Opslaan. Namen van je eigen knoppen, de licentie en What's new? worden niet vertaald.": "Actif après l'enregistrement. Les noms de vos boutons, la licence et Nouveautés ne sont pas traduits.",
+  "Actief na Opslaan. Namen van je eigen knoppen en de licentie worden niet vertaald.": "Actif après l'enregistrement. Les noms de vos boutons et la licence ne sont pas traduits.",
   "Commands bewerken…": "Modifier les commandes…",
   "Commands": "Commandes",
   "Mappen, commands, websites, programma's en klembordknoppen toevoegen, wijzigen en ordenen.": "Ajouter, modifier et organiser dossiers, commandes, sites web, programmes et boutons presse-papiers.",

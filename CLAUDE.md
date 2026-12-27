@@ -18,10 +18,12 @@ Afgesplitst op 27-12-2026 van RSH Command Wheel 1.18.2, met toestemming van R.S.
 ## Nieuwe versie maken
 
 1. Verhoog `<Version>` in `src\RoosWorksCommandWheel.csproj`: updates worden alleen aan het versienummer herkend.
-2. Vul `CHANGELOG.md` aan vóór het bouwen: de exe bouwt hem in voor "What's new?". Alleen `**vet**` en lijstjes.
+2. Vul `CHANGELOG.md` (Nederlands) en elke `src\talen\changelog.<code>.md` aan vóór het bouwen: de exe bouwt ze in voor "What's new?".
+   Alleen `**vet**` en lijstjes, in elke taal dezelfde versies en regels (`--selftest-language` controleert dat). Kort houden: de punten
+   van de nieuwste versie staan ook in de updatemelding.
 3. Bouwen, vanuit `src`: `dotnet publish -c Release -o ..\app -nologo -v q`. Daarna `src\bin` en `src\obj` verwijderen.
 4. Testen (zie hieronder).
-5. `src\tools\publish-update.ps1 -Notes 'Punt 1', 'Punt 2'` zet alles klaar in de map `updates`. Zie "Updates via GitHub".
+5. `src\tools\publish-update.ps1` zet alles klaar in de map `updates`. Zie "Updates via GitHub".
 
 ## Testen
 
@@ -96,7 +98,7 @@ foreach ($k in $run.Keys) { if (-not $run[$k].WaitForExit(90000)) { $run[$k].Kil
 
 - Nederlands staat in de code en is de sleutel; de vertalingen staan in `src\talen\<code>.json` (en, de, fr, es). Ontbreekt er een, dan zie je Nederlands.
 - Taal toevoegen: regel in `L.Languages` (naam in de eigen taal), vlag in `Flags.cs` (getekend, want Windows toont geen vlag-emoji),
-  `src\talen\<code>.json`, de verwachte titel in `LanguageSelfTest.cs` en de afbeeldingen met `--render-guide`. De rest volgt de lijst.
+  `src\talen\<code>.json`, `src\talen\changelog.<code>.md`, de verwachte titel in `LanguageSelfTest.cs` en de afbeeldingen met `--render-guide`. De rest volgt de lijst.
 - Duits gebruikt "Sie", Frans "vous", Spaans "je" (informeel). Vertalingen zijn door Claude gemaakt en niet door een moedertaalspreker nagekeken.
 - Instellingen en handleiding moeten in elke taal zonder scrollen passen; `--render` en `--render-language` controleren dat. Kort vertalen dus.
 - Nieuwe tekst: `L.T("…")`, met waarden `L.F($"… {x} …")`. Gebruik `L.Mark("…")` als de Nederlandse naam wordt bewaard en pas bij het tonen
@@ -108,7 +110,7 @@ foreach ($k in $run.Keys) { if (-not $run[$k].WaitForExit(90000)) { $run[$k].Kil
   toevallig gekopieerd heeft: gooi ze na het bekijken weg.
 - Vertaling laten nakijken: `... -- export src <taalcode> <lijst.txt>` maakt een lijst (NL met de vertaling eronder), `... -- import src <taalcode> <lijst.txt>` leest hem terug (.xlsx kan ook).
 - Urkers is vervallen in 1.18.4. `Config.cs` zet een oude instelling `urk` om naar Nederlands: laten staan.
-- Niet vertalen: `LICENSE.txt` (officiële Engelse tekst), `CHANGELOG.md` en het sleutelwoord `{vraag:…}`.
+- Niet vertalen: `LICENSE.txt` (officiële Engelse tekst) en het sleutelwoord `{vraag:…}`.
 
 ## Updates via GitHub
 
@@ -122,14 +124,15 @@ Staat aan sinds 1.18.3; bijwerken van 1.18.3 naar 1.18.4 is door de eigenaar get
 moet openbaar zijn. Alles wat je pusht is voor iedereen zichtbaar, ook andere branches en oude commits: zet er geen persoonlijke
 gegevens of wachtwoorden in.
 ```json
-{ "version": "1.18.3", "file": "Roos-Works-Command-Wheel-1.18.3.exe", "sha256": "<hash van de exe>", "notes": ["Wat er nieuw is"] }
+{ "version": "1.18.3", "file": "Roos-Works-Command-Wheel-1.18.3.exe", "sha256": "<hash van de exe>", "notes": ["Wat er nieuw is"], "notesByLanguage": { "en": ["What is new"] } }
 ```
 
 Wat de app doet:
 
 1. 20 seconden na het starten en daarna elke 24 uur `version.json` ophalen (zonder verbinding: na een kwartier opnieuw). Handmatig kan
    via Instellingen en About. Er wordt niets verstuurd en er is geen token nodig.
-2. Is `version` hoger dan de eigen versie, dan vraagt `UpdateWindow` of de gebruiker wil bijwerken en toont het `notes`. "Niet meer vragen"
+2. Is `version` hoger dan de eigen versie, dan vraagt `UpdateWindow` of de gebruiker wil bijwerken en toont het de punten in de taal van de app
+   (`notesByLanguage`; versies tot en met 1.19.0 tonen altijd het Nederlandse `notes`). "Niet meer vragen"
    slaat alleen die versie over (`updates.json` in de instellingenmap).
 3. De exe downloaden en controleren: SHA-256 en het versienummer in de exe moeten kloppen met `version.json`.
 4. De nieuwe exe starten met `--apply-update`. Die sluit de oude app, vervangt hem en start daarna op. Instellingen blijven bewaard.

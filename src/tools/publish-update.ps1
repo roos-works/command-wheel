@@ -2,9 +2,8 @@
 # Dit script verstuurt niets: pas na een commit en push naar main zien gebruikers de update.
 # Werkt alleen als BaseUrl in src\Updater.cs naar die map op GitHub wijst.
 #
-# Voorbeeld: .\publish-update.ps1 -Notes 'Nieuwe functie A', 'Fout B opgelost'
+# De punten in de updatemelding komen uit CHANGELOG.md (Nederlands) en src\talen\changelog.<taal>.md.
 param(
-    [Parameter(Mandatory)][string[]]$Notes,
     [string]$Out = (Join-Path (Split-Path (Split-Path $PSScriptRoot)) 'updates'),
     [string]$Repo = 'roos-works/command-wheel'
 )
@@ -16,9 +15,22 @@ $version = @($proj.Project.PropertyGroup.Version | Where-Object { $_ })[0]
 
 $v = [version](Get-Item $exe).VersionInfo.FileVersion
 if ("$($v.Major).$($v.Minor).$($v.Build)" -ne $version) { throw "De exe is versie $v, het project is $version. Bouw eerst opnieuw." }
-$changelog = Join-Path $root 'CHANGELOG.md'
 $short = $version -replace '\.0$'   # 1.13.0 heet in de changelog 1.13
-if (-not (Select-String $changelog -Pattern "^## $([regex]::Escape($short)) " -Quiet)) { throw "Versie $short staat nog niet in CHANGELOG.md." }
+function Get-ReleaseNotes($file) {
+    $on = $false
+    $found = foreach ($line in [IO.File]::ReadAllLines($file)) {
+        if ($line.StartsWith('## ')) { $on = $line.StartsWith("## $short ") }
+        elseif ($on -and $line.StartsWith('- ')) { $line.Substring(2).Replace('**', '') }
+    }
+    if (-not $found) { throw "Versie $short staat nog niet in $file." }
+    , @($found)
+}
+$notes = Get-ReleaseNotes (Join-Path $root 'CHANGELOG.md')
+$translated = [ordered]@{}
+foreach ($file in Get-ChildItem (Join-Path $root 'src\talen') -Filter '*.json') {
+    $translated[$file.BaseName] = Get-ReleaseNotes (Join-Path $file.DirectoryName "changelog.$($file.BaseName).md")
+    if ($translated[$file.BaseName].Count -ne $notes.Count) { throw "changelog.$($file.BaseName).md heeft een ander aantal punten dan CHANGELOG.md." }
+}
 $base = "https://raw.githubusercontent.com/$Repo/main/updates/"
 if (-not (Select-String (Join-Path $root 'src\Updater.cs') -Pattern "BaseUrl = `"$base`";" -SimpleMatch -Quiet)) {
     throw "BaseUrl in src\Updater.cs is niet $base"
@@ -41,7 +53,8 @@ $json = [ordered]@{
     version = $version
     file    = $name
     sha256  = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
-    notes   = $Notes
-} | ConvertTo-Json
+    notes   = $notes   # Nederlands; versies tot en met 1.19.0 lezen alleen dit
+    notesByLanguage = $translated
+} | ConvertTo-Json -Depth 5
 [IO.File]::WriteAllText((Join-Path $Out 'version.json'), $json + "`n")
 "Klaargezet: $name in $Out (nog niet gepubliceerd)"

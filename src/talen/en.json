@@ -473,7 +473,7 @@
   "Stopt een lopende typactie direct, bijvoorbeeld bij een heel lange klembordtekst. De toets is alleen tijdens het typen in gebruik; daarbuiten werkt hij gewoon zoals altijd.": "Stops typing immediately, for example with a very long clipboard text. The key is only taken while typing; otherwise it works as usual.",
   "Taal van Windows volgen (nu: {0})": "Follow Windows language (now: {0})",
   "Taal": "Language",
-  "Actief na Opslaan. Namen van je eigen knoppen, de licentie en What's new? worden niet vertaald.": "Active after saving. Names of your own buttons, the licence and What's new? are not translated.",
+  "Actief na Opslaan. Namen van je eigen knoppen en de licentie worden niet vertaald.": "Active after saving. Names of your own buttons and the licence are not translated.",
   "Commands bewerken…": "Edit commands…",
   "Commands": "Commands",
   "Mappen, commands, websites, programma's en klembordknoppen toevoegen, wijzigen en ordenen.": "Add, change and arrange folders, commands, websites, programs and clipboard buttons.",

@@ -56,6 +56,13 @@ internal static class UpdateSelfTest
         current = Manifest("99.0.0");
         var newer = await Updater.GetLatestAsync();
         Check("Nieuwere versie wordt herkend", Updater.IsNewer(newer) && newer.Notes.Count == 2);
+        string translated = Manifest("99.0.0").Replace("\"notes\"", "\"notesByLanguage\":{\"en\":[\"First\"]},\"notes\"");
+        L.Set("en");
+        Check("Punten in de taal van de app", Updater.Parse(translated).Notes is ["First"]);
+        Check("Oud manifest zonder vertaling: Nederlandse punten", Updater.Parse(Manifest("99.0.0")).Notes.Count == 2);
+        L.Set("de");
+        Check("Ontbrekende taal: Nederlandse punten", Updater.Parse(translated).Notes.Count == 2);
+        L.Set("nl");
         Check("Zelfde versie is geen update", !Updater.IsNewer(Updater.Parse(Manifest(mine))));
         Check("Oudere versie is geen update", !Updater.IsNewer(Updater.Parse(Manifest("1.0"))));
         Check("1.10 is nieuwer dan 1.9", Updater.Parse(Manifest("1.10")).Version > Updater.Parse(Manifest("1.9.0")).Version);

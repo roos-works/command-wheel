@@ -1,5 +1,12 @@
 # What's new?
 
+## 1.19.1 (27-12-2026)
+
+**Opgelost**
+
+- "What's new?" staat nu in de taal van de app. Tot nu toe was de tekst altijd Nederlands.
+- Vanaf deze versie volgt ook de samenvatting in een updatemelding de taal van de app.
+
 ## 1.19 (27-12-2026)
 
 **Nieuw**

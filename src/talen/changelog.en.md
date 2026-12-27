@@ -1,0 +1,40 @@
+# What's new?
+
+## 1.19.1 (27-12-2026)
+
+**Fixed**
+
+- "What's new?" now appears in the language of the app. Until now it was always in Dutch.
+- From this version on, the summary in an update message also follows the language of the app.
+
+## 1.19 (27-12-2026)
+
+**New**
+
+- The app is now also available in **German**, **French** and **Spanish**. Choose your language in Settings, General.
+- The language list shows each language in its own language, with a flag.
+- If the app follows the Windows language, that now includes these languages.
+
+**Changed**
+
+- The licence is now the **GNU General Public License 3.0** (GPL). You may use, change and distribute the app. Anyone who distributes it must also make the source code available under the same licence. After updating, you are asked to accept it once.
+- The bottom of the windows now names Roos Works as the maker.
+
+## 1.18.4 (27-12-2026)
+
+**Changed**
+
+- The language **Urkers** has been removed. If the app was set to Urkers, it switches to Dutch. You can choose another language in Settings.
+
+## 1.18.3 (27-12-2026)
+
+**New**
+
+- **Updates are back on.** The app checks GitHub for a new version after startup and then every 24 hours. You are always asked before updating.
+- You can check for updates yourself in Settings and About.
+
+## 1.18.2 (27-12-2026)
+
+**New**
+
+- First version of **Roos Works Command Wheel**.
