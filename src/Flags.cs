@@ -24,6 +24,7 @@ internal static class Flags
     {
         ["nl"] = Stripes(false, ("#AE1C28", 1), ("#FFFFFF", 1), ("#21468B", 1)),
         ["en"] = UnionJack(),
+        ["en-US"] = StarsAndStripes(),
         ["de"] = Stripes(false, ("#000000", 1), ("#DD0000", 1), ("#FFCE00", 1)),
         ["fr"] = Stripes(true, ("#0055A4", 1), ("#FFFFFF", 1), ("#EF4135", 1)),
         ["es"] = Stripes(false, ("#AA151B", 1), ("#F1BF00", 2), ("#AA151B", 1)),
@@ -98,6 +99,20 @@ internal static class Flags
             dc.DrawRectangle(Fill(color), null, vertical ? new Rect(at, 0, size, H) : new Rect(0, at, W, size));
             at += size;
         }
+        Edge(dc);
+    });
+
+    /// <summary>Vereenvoudigd: vijftig sterren zijn op dit formaat niet te zien.</summary>
+    static ImageSource StarsAndStripes() => Finish(dc =>
+    {
+        Brush white = Fill("#FFFFFF"), red = Fill("#B22234");
+        const double stripe = H / 13;
+        dc.DrawRectangle(white, null, new Rect(0, 0, W, H));
+        for (int i = 0; i < 13; i += 2) dc.DrawRectangle(red, null, new Rect(0, i * stripe, W, stripe));
+        dc.DrawRectangle(Fill("#3C3B6E"), null, new Rect(0, 0, 26, 7 * stripe));
+        for (int y = 0; y < 3; y++)
+            for (int x = 0; x < 4; x++)
+                dc.DrawEllipse(white, null, new Point(4.5 + x * 5.7, 4 + y * 6.8), 1.6, 1.6);
         Edge(dc);
     });
 

@@ -245,7 +245,7 @@ internal sealed class GuideWindow : Window
     internal static BitmapSource? Load(string name)
     {
         var assembly = typeof(GuideWindow).Assembly;
-        using var s = assembly.GetManifestResourceStream($"guide/{name}-{L.Code}.png") ?? assembly.GetManifestResourceStream($"guide/{name}.png");
+        using var s = assembly.GetManifestResourceStream($"guide/{name}-{L.BaseOf(L.Code)}.png") ?? assembly.GetManifestResourceStream($"guide/{name}.png");
         if (s == null) return null; // alleen tijdens het maken van de afbeeldingen zelf
         var bmp = new BitmapImage();
         bmp.BeginInit();
@@ -277,7 +277,7 @@ internal sealed class GuideWindow : Window
             (L.T("Iconen"), L.T("Tandwiel: instellingen. Moersleutel: commands bewerken."))),
 
         new(L.T("Commands bewerken"), L.T("Te openen met de moersleutel in het wiel, vanuit Instellingen of via het systeemvak-icoon."), Kind.List, () => Screenshot("indeling"),
-            (L.T("Indeling"), L.T("Klik op een lege plek en kies: command, map, klembord, website of programma. Elke knop heeft een vaste plek in het wiel.")),
+            (L.T("Indeling"), L.T("Klik op een lege plek en kies: command, map, klembord, website, programma of RDP. Elke knop heeft een vaste plek in het wiel.")),
             (L.T("Per command"), L.T("Eigen sneltoets, plakmethode, plakplek, Enter en administratorrechten. Die gaan voor op de algemene instelling.")),
             (L.T("Riskant Command"), L.T("Vraagt eerst om bevestiging, ook bij rechtsklik en via een sneltoets.")),
             (L.T("Ongedaan maken"), L.T("Ctrl+Z, ook na verwijderen of importeren. Ctrl+Y: opnieuw.")),
@@ -299,6 +299,14 @@ internal sealed class GuideWindow : Window
             (L.T("Invulvelden"), L.T("Werken in het adres en in de parameters, bijvoorbeeld /v:{vraag:Server} bij Extern bureaublad.")),
             (L.T("Delen met een collega"), L.T("Bij importeren zie je welke programma's een set kan starten. Wat op die pc ontbreekt, wordt gemeld."))),
 
+        new(L.T("RDP-verbindingen"), L.T("Een knop RDP verbindt met een server via Extern bureaublad van Windows. Klik in de command-editor op een lege plek en kies RDP."), Kind.List, null,
+            (L.T("Server"), L.T("Naam of IP-adres, eventueel met poort. Met {vraag:Server} werkt één knop voor elke server.")),
+            (L.T("Basisopties"), L.T("Beeld, beheersessie, aanmelden, RD Gateway en Restricted Admin of Remote Credential Guard.")),
+            (L.T("Extra (.rdp)"), L.T("Gebruikersnaam, delen en geluid. Dat gaat via een .rdp-bestand, waarbij Windows elke keer een waarschuwing toont.")),
+            (L.T("Wachtwoorden"), L.T("Die bewaart de app niet. Windows kan ze onthouden in het aanmeldvenster.")),
+            (L.T("Servers uit CSV"), L.T("RDP uit CSV… maakt knoppen van een lijst, in mappen. Een export van Get-ADComputer werkt ook.")),
+            (L.T("Delen met een collega"), L.T("RDP-knoppen gaan mee bij exporteren, met servernamen en ingevulde gebruikersnamen."))),
+
         new(L.T("Plakken en typen"), L.T("Standaard in te stellen bij Instellingen › Plakken, en per command te overschrijven."), Kind.List, () => Screenshot("plakken"),
             (L.T("Typen"), L.T("Stuurt de tekst in één keer als tekens. Laat je klembord met rust en werkt in elk consolevenster.")),
             (L.T("Via klembord"), L.T("Plakt met Ctrl+V en zet je klembord daarna terug.")),
@@ -312,7 +320,7 @@ internal sealed class GuideWindow : Window
             (L.T("Als administrator"), L.T("Voor alles of per command. Windows vraagt elke keer om toestemming.")),
             (L.T("Typen in een administratorvenster"), L.T("Windows blokkeert typen vanuit een gewoon programma. Kies in het menu van het systeemvak-icoon " +
                 "'Opnieuw starten als administrator', of gebruik rechtsklik.")),
-            (L.T("Uitzetten"), L.T("Rechtsklik gaat dan terug of sluit het wiel. Op mappen, websites en klembordknoppen is dat altijd zo."))),
+            (L.T("Uitzetten"), L.T("Rechtsklik gaat dan terug of sluit het wiel. Op mappen, websites, RDP- en klembordknoppen is dat altijd zo."))),
 
         new(L.T("Uiterlijk en gedrag"), L.T("Het voorbeeld in Instellingen laat elke wijziging meteen zien."), Kind.List, () => Wheel(neon: true),
             (L.T("Stijl"), L.F($"{Themes.All.Count()} stijlen; Neon heeft {NeonColors.All.Count()} kleuren. Ook lettertype, grootte en dekking zijn in te stellen.")),
@@ -331,7 +339,7 @@ internal sealed class GuideWindow : Window
             (L.T("Netwerkverkeer"), Updater.Enabled ? L.T("Alleen de updatecontrole en downloads, via https. Er worden geen gegevens verstuurd.")
                 : L.T("Geen: de app maakt zelf geen verbinding met internet.")),
             (L.T("Meer informatie"), L.T("What's new? toont de wijzigingen per versie. Versie en licentie staan bij About in het systeemvakmenu.")),
-            (L.T("Taal"), L.F($"{L.Languages.Length} talen, bij Instellingen › Algemeen. Kan ook de taal van Windows volgen."))),
+            (L.T("Taal"), L.F($"{L.Languages.Select(l => L.BaseOf(l.Code)).Distinct().Count()} talen, bij Instellingen › Algemeen. Kan ook de taal van Windows volgen."))),
     };
 
     /// <summary>Alleen voor de --render ontwikkelmodus: alle pagina's vastleggen en het bladeren controleren.</summary>

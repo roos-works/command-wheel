@@ -112,7 +112,8 @@ public sealed class CommandItem
     /// <summary>
     /// Speciale actie i.p.v. een command: "clipboard" = klembord plakken,
     /// "clipboard-type" = klembord typen met toetsenbord-emulatie op snelheid Normaal,
-    /// "website" = Command is een webadres, "program" = Command is een programma (pad of shell:AppsFolder\…).
+    /// "website" = Command is een webadres, "program" = Command is een programma (pad of shell:AppsFolder\…),
+    /// "rdp" = Command is een server (met eventueel :poort), de rest staat in Rdp.
     /// </summary>
     public string? Action { get; set; }
     /// <summary>Website: naam van de browser; null = de standaardbrowser.</summary>
@@ -121,29 +122,38 @@ public sealed class CommandItem
     public bool? Private { get; set; }
     /// <summary>Programma: parameters.</summary>
     public string? Arguments { get; set; }
+    /// <summary>RDP: opties; null = alles standaard.</summary>
+    public RdpOptions? Rdp { get; set; }
     public List<CommandItem>? Items { get; set; }
 
     public const string ClipboardAction = "clipboard";
     public const string ClipboardTypeAction = "clipboard-type";
     public const string WebsiteAction = "website";
     public const string ProgramAction = "program";
+    public const string RdpAction = "rdp";
+    public const string RdpIcon = "🖥";
 
     [JsonIgnore] public bool IsWebsite => string.Equals(Action, WebsiteAction, StringComparison.OrdinalIgnoreCase);
     [JsonIgnore] public bool IsProgram => string.Equals(Action, ProgramAction, StringComparison.OrdinalIgnoreCase);
+    [JsonIgnore] public bool IsRdp => string.Equals(Action, RdpAction, StringComparison.OrdinalIgnoreCase);
+    /// <summary>RDP-knop die een bestaand .rdp-bestand opent; de server staat dan in dat bestand.</summary>
+    [JsonIgnore] public bool IsRdpFile => IsRdp && Rdp?.Extra == RdpExtra.File;
+    /// <summary>Opent iets, in plaats van te typen of te plakken.</summary>
+    [JsonIgnore] public bool IsOpener => IsWebsite || IsProgram || IsRdp;
     /// <summary>De tekst waar invulvelden in kunnen staan. Bij een programma zijn dat alleen de parameters.</summary>
     [JsonIgnore]
     public string? FillText
     {
-        get => IsProgram ? Arguments : Command;
+        get => IsRdpFile ? null : IsProgram ? Arguments : Command;
         set { if (IsProgram) Arguments = value; else Command = value; }
     }
     /// <summary>Wat er gebeurt, leesbaar: het command, het adres of het programma met de parameters.</summary>
-    [JsonIgnore] public string ActionText => IsProgram ? $"{Programs.ShortName(Command)} {Arguments}".Trim() : Command ?? "";
+    [JsonIgnore] public string ActionText => IsRdpFile ? Programs.ShortName(Rdp!.File) : IsProgram ? $"{Programs.ShortName(Command)} {Arguments}".Trim() : Command ?? "";
 
     public bool SameAction(CommandItem o)
     {
         static bool Eq(string? a, string? b) => (a ?? "") == (b ?? "");
-        return Eq(Action, o.Action) && Eq(Command, o.Command) && Eq(Arguments, o.Arguments) && Eq(Browser, o.Browser) && IsGroup == o.IsGroup;
+        return Eq(Action, o.Action) && Eq(Command, o.Command) && Eq(Arguments, o.Arguments) && Eq(Browser, o.Browser) && Rdp == o.Rdp && IsGroup == o.IsGroup;
     }
 
     [JsonIgnore] public bool IsGroup => Items != null;
@@ -151,17 +161,17 @@ public sealed class CommandItem
     [JsonIgnore] public bool IsClipboard => IsClipboardType || string.Equals(Action, ClipboardAction, StringComparison.OrdinalIgnoreCase);
     [JsonIgnore] public bool IsClipboardType => string.Equals(Action, ClipboardTypeAction, StringComparison.OrdinalIgnoreCase);
     /// <summary>Kan dit item uitgevoerd worden (en dus een sneltoets hebben)?</summary>
-    [JsonIgnore] public bool IsExecutable => !IsGroup && !IsPlaceholder && (IsClipboard || !string.IsNullOrWhiteSpace(Command));
+    [JsonIgnore] public bool IsExecutable => !IsGroup && !IsPlaceholder && (IsClipboard || !string.IsNullOrWhiteSpace(IsRdpFile ? Rdp!.File : Command));
     /// <summary>
     /// Doet een rechtsklik iets? Een command gaat naar een nieuw PowerShell-venster, een programma start als administrator.
     /// Klembordknoppen niet: onbekende tekst hoort daar niet vanzelf in.
     /// </summary>
-    [JsonIgnore] public bool CanRightClick => IsExecutable && !IsClipboard && !IsWebsite;
+    [JsonIgnore] public bool CanRightClick => IsExecutable && !IsClipboard && !IsWebsite && !IsRdp;
     [JsonIgnore] public bool IsPlaceholder { get; init; }
     /// <summary>Kopie van een command die in het wiel als "laatst gebruikt" op plek 1 staat.</summary>
     [JsonIgnore] public bool IsLastUsed { get; set; }
     [JsonIgnore] public string DisplayLabel => !string.IsNullOrWhiteSpace(Label) ? Label
-        : IsClipboardType ? L.T("Klembord typen") : IsClipboard ? L.T("Klembord plakken") : IsGroup ? L.T("Nieuwe map") : string.IsNullOrWhiteSpace(Command) ? IsWebsite ? L.T("Website") : IsProgram ? L.T("Programma") : L.T("(Leeg)") : IsProgram ? Programs.ShortName(Command) : Command!;
+        : IsClipboardType ? L.T("Klembord typen") : IsClipboard ? L.T("Klembord plakken") : IsGroup ? L.T("Nieuwe map") : IsRdp ? ActionText is { Length: > 0 } server ? server : "RDP" : string.IsNullOrWhiteSpace(Command) ? IsWebsite ? L.T("Website") : IsProgram ? L.T("Programma") : L.T("(Leeg)") : IsProgram ? Programs.ShortName(Command) : Command!;
 
     public static readonly CommandItem Empty = new() { IsPlaceholder = true };
 
@@ -169,6 +179,7 @@ public sealed class CommandItem
     {
         Label = Label, Icon = Icon, Command = Command, Description = Description, Enter = Enter, Action = Action,
         Method = Method, Speed = Speed, Hotkey = Hotkey, Admin = Admin, Target = Target, Confirm = Confirm, Browser = Browser, Private = Private, Arguments = Arguments,
+        Rdp = Rdp == null ? null : Rdp with { },
         Items = Items?.ConvertAll(i => i.DeepClone()),
     };
 }
@@ -316,7 +327,7 @@ public static class ConfigStore
         if (items == null) return new();
         var result = items
             // Een leeg item is een open plek: laten staan, anders schuiven de volgende knoppen op.
-            .Select(i => i != null && (i.IsGroup || i.IsClipboard || i.IsWebsite || i.IsProgram || !string.IsNullOrEmpty(i.Command) || !string.IsNullOrWhiteSpace(i.Label))
+            .Select(i => i != null && (i.IsGroup || i.IsClipboard || i.IsOpener || !string.IsNullOrEmpty(i.Command) || !string.IsNullOrWhiteSpace(i.Label))
                 ? i : CommandItem.Empty)
             .Take(MaxItemsPerRing)
             .ToList();

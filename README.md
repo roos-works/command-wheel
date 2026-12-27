@@ -1,9 +1,9 @@
 # Roos Works Command Wheel
 
 Een selectiewiel voor Windows dat je met een sneltoets opent. Kies een knop om een command in PowerShell of cmd te
-plakken of te typen, een website te openen of een programma te starten.
+plakken of te typen, een website te openen, een programma te starten of via RDP met een server te verbinden.
 
-*A radial menu for Windows: press a hotkey to paste commands, open websites or start programs. The app is available in English, German, French, Spanish and Dutch.*
+*A radial menu for Windows: press a hotkey to paste commands, open websites, start programs or connect to servers over RDP. The app is available in English, German, French, Spanish and Dutch.*
 
 <!-- download -->
 **[Download Roos Works Command Wheel 1.19.1](https://github.com/roos-works/command-wheel/raw/main/updates/Roos-Works-Command-Wheel-1.19.1.exe)**

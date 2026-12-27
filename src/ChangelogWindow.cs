@@ -71,6 +71,10 @@ internal sealed class ChangelogWindow : Window
         Content = root;
     }
 
+    /// <summary>27-12-2026 in het bestand wordt 27/12/2026 of 12/27/2026, zoals gebruikelijk in de taal van de app.</summary>
+    internal static string ShowDate(string date) =>
+        DateTime.TryParseExact(date, "dd-MM-yyyy", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var d) ? d.ToString("d", L.Culture) : date;
+
     static UIElement Card(Release r)
     {
         var sp = new StackPanel();
@@ -78,7 +82,7 @@ internal sealed class ChangelogWindow : Window
         head.Children.Add(new TextBlock { Text = L.T("Versie ") + r.Version, FontSize = 15.5, FontWeight = FontWeights.SemiBold });
         head.Children.Add(new TextBlock
         {
-            Text = r.Title[r.Version.Length..].Trim(' ', '(', ')'), Foreground = Ui.Muted, FontSize = 12,
+            Text = ShowDate(r.Title[r.Version.Length..].Trim(' ', '(', ')')), Foreground = Ui.Muted, FontSize = 12,
             Margin = new Thickness(10, 0, 0, 1), VerticalAlignment = VerticalAlignment.Bottom,
         });
         if (IsCurrent(r))

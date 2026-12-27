@@ -1,5 +1,20 @@
 # What's new?
 
+## 1.20 (27-12-2026)
+
+**New**
+
+- **RDP buttons**: connect to a server from the wheel using Remote Desktop. With port, display, admin session, RD Gateway and Restricted Admin or Remote Credential Guard.
+- On the **Extra** tab of an RDP button: username, sharing and sound, or an existing .rdp file. Windows shows a warning every time you use these.
+- **RDP from CSV…** in the command editor creates buttons for a list of servers in one go, in folders.
+- English is now split into **UK** and **US** English.
+
+**Changed**
+
+- When importing you see which servers a set can connect to.
+- The explanation at the bottom of the update message is blue, so it stands out more.
+- Dates in "What's new?" follow the language of the app.
+
 ## 1.19.1 (27-12-2026)
 
 **Fixed**

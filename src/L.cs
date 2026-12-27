@@ -18,10 +18,12 @@ internal static class L
     /// <summary>
     /// De enige lijst met talen; de volgorde is die van de keuzelijst. Taalnamen staan bewust in hun eigen taal.
     /// Nieuwe taal: regel hier, vlag in Flags.cs en src\talen\<code>.json.
+    /// Een code met een streepje is een variant: en-US.json bevat alleen wat afwijkt van en.json.
     /// </summary>
     public static readonly (string Code, string Name, string Culture)[] Languages =
     {
-        ("nl", "Nederlands", "nl-NL"), ("en", "English", "en-GB"), ("de", "Deutsch", "de-DE"), ("fr", "Fran\u00E7ais", "fr-FR"), ("es", "Espa\u00F1ol", "es-ES"),
+        ("nl", "Nederlands", "nl-NL"), ("en", "English (UK)", "en-GB"), ("en-US", "English (US)", "en-US"),
+        ("de", "Deutsch", "de-DE"), ("fr", "Fran\u00E7ais", "fr-FR"), ("es", "Espa\u00F1ol", "es-ES"),
     };
 
     static readonly Dictionary<string, string> None = new();
@@ -31,6 +33,9 @@ internal static class L
     /// <summary>De taal die nu gebruikt wordt: een Code uit Languages.</summary>
     public static string Code { get; private set; } = "nl";
 
+    /// <summary>De taal waar een variant bij hoort: "en" bij en-US, anders de code zelf.</summary>
+    public static string BaseOf(string code) => code.Split('-')[0];
+
     /// <summary>Voor namen van dagen en maanden.</summary>
     public static CultureInfo Culture => CultureInfo.GetCultureInfo(Languages.First(l => l.Code == Code).Culture);
 
@@ -38,6 +43,8 @@ internal static class L
     public static string Resolve(string? setting)
     {
         if (Languages.Any(l => l.Code == setting)) return setting!;
+        // Eerst de exacte variant (Amerikaans Engels), dan de taal: Australisch Engels wordt Brits.
+        if (Languages.FirstOrDefault(l => l.Code.Contains('-') && l.Code == CultureInfo.CurrentUICulture.Name).Code is { } variant) return variant;
         string windows = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
         return Languages.Any(l => l.Code == windows) ? windows : "nl";
     }
@@ -55,7 +62,14 @@ internal static class L
         {
             if (Loaded.TryGetValue(code, out var known)) return known;
             using var s = typeof(L).Assembly.GetManifestResourceStream($"talen/{code}.json");
-            return Loaded[code] = s == null ? None : JsonSerializer.Deserialize<Dictionary<string, string>>(s) ?? None;
+            var own = s == null ? None : JsonSerializer.Deserialize<Dictionary<string, string>>(s) ?? None;
+            if (BaseOf(code) is var parent && parent != code)
+            {
+                var all = new Dictionary<string, string>(Map(parent));
+                foreach (var (key, text) in own) all[key] = text;
+                own = all;
+            }
+            return Loaded[code] = own;
         }
     }
 

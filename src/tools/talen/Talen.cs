@@ -104,7 +104,9 @@ static partial class Talen
         {
             var map = Load(src, code);
             var all = keys.Select(k => k.Key).ToHashSet();
-            var missing = keys.Where(k => !map.TryGetValue(k.Key, out var v) || v.Length == 0).ToList();
+            // Een variant zoals en-US bevat alleen wat afwijkt; wat er niet in staat komt uit de taal zelf.
+            bool variant = code.Contains('-');
+            var missing = variant ? new() : keys.Where(k => !map.TryGetValue(k.Key, out var v) || v.Length == 0).ToList();
             var old = map.Keys.Where(k => !all.Contains(k)).ToList();
             var wrong = map.Where(p => all.Contains(p.Key) && p.Value.Length > 0 && (Marks(p.Key) != Marks(p.Value) || p.Key.Count(c => c == '\n') != p.Value.Count(c => c == '\n')
                 || p.Key[0] == ' ' != (p.Value[0] == ' ') || p.Key[^1] == ' ' != (p.Value[^1] == ' '))).ToList();
@@ -113,9 +115,19 @@ static partial class Talen
             foreach (var k in old) Console.WriteLine($"  vervallen: {k.Replace("\n", "\\n")}");
             foreach (var (k, v) in wrong) Console.WriteLine($"  controleer: {k.Replace("\n", "\\n")}  =>  {v.Replace("\n", "\\n")}");
             problems += missing.Count + old.Count + wrong.Count;
+            if (code == "en-US")
+            {
+                // Nieuwe Engelse tekst met Britse spelling: hoort ook in en-US.json.
+                var british = Load(src, "en").Select(p => (p.Key, Text: map.GetValueOrDefault(p.Key, p.Value))).Where(p => British().IsMatch(p.Text)).ToList();
+                foreach (var (k, text) in british) Console.WriteLine($"  Britse spelling: {k.Replace("\n", "\\n")}  =>  {text.Replace("\n", "\\n")}");
+                problems += british.Count;
+            }
         }
         return problems == 0 ? 0 : 1;
     }
+
+    [GeneratedRegex(@"licence|colour|\bgrey|centre|behaviour|favour|honour|catalogue|cancell(ed|ing)|labell|travell|defence|(organ|recogn|custom|minim|maxim|synchron|initial|author|optim|summar)is|analys(e|ed|ing)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex British();
 
     // ---- Lijst om na te kijken -------------------------------------------------------------------
 

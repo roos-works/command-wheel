@@ -309,18 +309,19 @@ internal sealed class App : Application
         }
         finally { _confirming = false; }
         LastUsed.Remember(chosen, save: Settings.LastUsedFirst);
-        if (item.IsWebsite || item.IsProgram) _ = OpenAsync(item, admin: terminal);
+        if (item.IsOpener) _ = OpenAsync(item, admin: terminal);
         else if (terminal) OpenInTerminal(item);
         else _ = SendCommandAsync(target, item);
     }
 
-    /// <summary>Opent een website of start een programma.</summary>
+    /// <summary>Opent een website of RDP-verbinding, of start een programma.</summary>
     async Task OpenAsync(CommandItem item, bool admin)
     {
         await EnterReleasedAsync();
         try
         {
             if (item.IsWebsite) Browsers.Open(item);
+            else if (item.IsRdp) Rdp.Open(item);
             else await Programs.StartAsync(item, admin || item.Admin == true);
         }
         catch (Exception ex) { _tray.Notify(L.F($"'{item.DisplayLabel}' openen is mislukt"), ex.Message, true); }
@@ -334,11 +335,13 @@ internal sealed class App : Application
 
     internal bool AskConfirm(CommandItem item, bool terminal)
     {
-        string text = (item.IsClipboard ? GetClipboardText() : item.IsProgram ? $"{Programs.Expand(item.Command!)} {item.Arguments}" : item.Command ?? "").Trim();
+        string text = (item.IsClipboard ? GetClipboardText() : item.IsProgram ? $"{Programs.Expand(item.Command!)} {item.Arguments}" : item.IsRdpFile ? Programs.Expand(item.Rdp!.File ?? "") : item.Command ?? "").Trim();
         if (text.Length > 400) text = text[..400] + "…";
         if (item.IsWebsite)
             return Dialog.Confirm(null, L.F($"'{item.DisplayLabel}' openen?"), L.F($"Deze website wordt geopend in {item.Browser ?? L.T("je standaardbrowser")}{(item.Private == true ? L.T(", in een privévenster") : "")}:"),
                 L.T("Doorgaan"), danger: true, command: text);
+        if (item.IsRdp)
+            return Dialog.Confirm(null, L.F($"'{item.DisplayLabel}' openen?"), L.T("Er wordt een RDP-verbinding gemaakt met:"), L.T("Doorgaan"), danger: true, command: text);
         if (item.IsProgram)
             return Dialog.Confirm(null, L.F($"'{item.DisplayLabel}' starten?"), L.F($"Dit programma wordt gestart{(terminal || item.Admin == true ? L.T(" als administrator") : "")}:"),
                 L.T("Doorgaan"), danger: true, command: text);

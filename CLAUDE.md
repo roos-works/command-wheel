@@ -40,6 +40,7 @@ $run.terminal = Start-Process $exe -ArgumentList '--selftest-terminal', "`"$out\
 $run.wiel     = Start-Process $exe -ArgumentList '--selftest-wheel', "`"$out\wiel.txt`"" -PassThru
 $run.venster  = Start-Process $exe -ArgumentList '--selftest-window', "`"$out\venster.txt`"" -PassThru
 $env:COMMANDWIEL_TEST_ROOT = "$out\setup"
+$run.rdp      = Start-Process $exe -ArgumentList '--selftest-rdp', "`"$out\rdp.txt`"" -PassThru
 $run.setup    = Start-Process $exe -ArgumentList '--selftest-setup' -PassThru
 $env:COMMANDWIEL_TEST_ROOT = "$out\taal"
 $run.taal     = Start-Process $exe -ArgumentList '--selftest-language', "`"$out\taal.txt`"" -PassThru
@@ -51,6 +52,7 @@ foreach ($k in $run.Keys) { if (-not $run[$k].WaitForExit(90000)) { $run[$k].Kil
 - `--render-guide <map src\guide>` maakt de schermafbeeldingen in de handleiding opnieuw; daarna nog een keer bouwen. Doen als de kaart
   Indeling, Plakken of Rechtermuisknop verandert.
 - De handleiding (`GuideWindow.cs`) beschrijft de functies: werk hem bij als er een functie verandert. Lezers zijn IT'ers.
+- `--selftest-rdp` controleert parameters, .rdp-bestand, CSV en export; er wordt nooit echt verbinding gemaakt.
 - `--selftest` verstuurt één keer de functieloze toets F24; de rest van het typen wordt opgevangen.
 - `--selftest-wheel` opent en versleept het wiel onzichtbaar op alle aangesloten schermen, zonder de muis te verplaatsen. Test ook
   zoeken en back-ups (in een tijdelijke map).
@@ -79,6 +81,10 @@ foreach ($k in $run.Keys) { if (-not $run[$k].WaitForExit(90000)) { $run[$k].Kil
   aanmaken met `Field(...)`, anders gebruikt Ctrl+Z daar het eigen geheugen van het tekstvak.
 - `Action` bepaalt de soort knop: `website` (`Command` = adres) en `program` (`Command` = pad of `shell:AppsFolder\…`, `Arguments` apart).
   Invulvelden lopen via `FillText`. Alleen http/https openen: andere protocollen kunnen programma's starten.
+- `rdp`: `Command` = server (of `{vraag:…}`), opties in `CommandItem.Rdp` (`null` = alles standaard). De basisopties gaan als parameter naar `mstsc`:
+  zonder waarschuwing. Alles op het tabblad Extra heeft een .rdp-bestand nodig, en bij elk niet-ondertekend .rdp-bestand toont Windows elke keer een
+  waarschuwing waarin delen standaard uit staat. Zet die waarschuwing nooit uit via het register en verplaats geen basisoptie naar het .rdp-bestand.
+  Bewaar nooit wachtwoorden. Servernamen altijd via `Rdp.Normalize`, anders kan een geïmporteerde set parameters meegeven.
 - Startmenu en programma-iconen via `ShellThread` (eigen STA-thread), nooit op de thread van de vensters.
   Vraag daar nooit `Verbs()` op: dat laadt uitbreidingen van andere programma's en bleef hangen, waarna ook alle iconen uitbleven.
 - De index in een ring is de plek in het wiel; lege plekken zijn `CommandItem.Empty`. Gebruik de functies in `Ring` (`Config.cs`),
@@ -99,6 +105,8 @@ foreach ($k in $run.Keys) { if (-not $run[$k].WaitForExit(90000)) { $run[$k].Kil
 - Nederlands staat in de code en is de sleutel; de vertalingen staan in `src\talen\<code>.json` (en, de, fr, es). Ontbreekt er een, dan zie je Nederlands.
 - Taal toevoegen: regel in `L.Languages` (naam in de eigen taal), vlag in `Flags.cs` (getekend, want Windows toont geen vlag-emoji),
   `src\talen\<code>.json`, `src\talen\changelog.<code>.md`, de verwachte titel in `LanguageSelfTest.cs` en de afbeeldingen met `--render-guide`. De rest volgt de lijst.
+- `en` is Brits; `en-US.json` bevat alleen de teksten die in Amerikaans Engels anders zijn, de rest komt uit `en.json`. `check` meldt Britse
+  spelling die in `en-US.json` nog ontbreekt. De handleiding gebruikt voor een variant de afbeeldingen van de taal zelf.
 - Duits gebruikt "Sie", Frans "vous", Spaans "je" (informeel). Vertalingen zijn door Claude gemaakt en niet door een moedertaalspreker nagekeken.
 - Instellingen en handleiding moeten in elke taal zonder scrollen passen; `--render` en `--render-language` controleren dat. Kort vertalen dus.
 - Nieuwe tekst: `L.T("…")`, met waarden `L.F($"… {x} …")`. Gebruik `L.Mark("…")` als de Nederlandse naam wordt bewaard en pas bij het tonen

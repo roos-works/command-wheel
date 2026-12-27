@@ -38,7 +38,7 @@ internal static class TerminalSelfTest
         Check("Administrator vraagt om verhoging, normaal niet",
             TerminalLauncher.StartInfo("x", true, false).Verb == "runas" && TerminalLauncher.StartInfo("x", false, false).Verb == "");
         Check("Rechtsklik: mappen, klembordknoppen en websites doen niet mee", new CommandItem { Command = "x" }.CanRightClick && new CommandItem { Command = "x", Action = CommandItem.ProgramAction }.CanRightClick && !new CommandItem { Command = "x", Action = CommandItem.WebsiteAction }.CanRightClick
-            && !new CommandItem { Items = new() }.CanRightClick && !new CommandItem { Action = CommandItem.ClipboardAction }.CanRightClick
+            && !new CommandItem { Command = "x", Action = CommandItem.RdpAction }.CanRightClick && !new CommandItem { Items = new() }.CanRightClick && !new CommandItem { Action = CommandItem.ClipboardAction }.CanRightClick
             && !CommandItem.Empty.CanRightClick);
 
         // ---- Echte PowerShell

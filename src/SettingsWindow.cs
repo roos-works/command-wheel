@@ -197,7 +197,7 @@ internal sealed class SettingsWindow : Window
         var edit = Ui.Btn(L.T("Commands bewerken…"), "Primary", "✏");
         edit.HorizontalAlignment = HorizontalAlignment.Left;
         edit.Click += (_, _) => _app.EditCommands();
-        general.Children.Add(Ui.Row(L.T("Commands"), edit, L.T("Mappen, commands, websites, programma's en klembordknoppen toevoegen, wijzigen en ordenen.")));
+        general.Children.Add(Ui.Row(L.T("Commands"), edit, L.T("Mappen, commands, websites, programma's, servers en klembordknoppen toevoegen, wijzigen en ordenen.")));
         var import = Ui.Btn(L.T("Importeren…"), "", "📥");
         import.Click += (_, _) => _app.ImportCommands();
         var export = Ui.Btn(L.T("Exporteren…"), "", "📤");
@@ -418,7 +418,7 @@ internal sealed class SettingsWindow : Window
         _rcOn = new CheckBox { Content = L.T("Openen in een nieuw PowerShell-venster") };
         _rcOn.Click += (_, _) => { _w.RightClickTerminal = _rcOn.IsChecked == true; UpdateRightClick(); RefreshPreview(); };
         right.Children.Add(Ui.Row(L.T("Rechtsklik"), _rcOn,
-            L.T("Uit = rechtsklik gaat terug of sluit het wiel. Op mappen, lege vakken, websites en klembordknoppen blijft dat altijd zo. Een programma start met rechtsklik als administrator.")));
+            L.T("Uit = rechtsklik gaat terug of sluit het wiel. Op mappen, lege vakken, websites, RDP- en klembordknoppen blijft dat altijd zo. Een programma start met rechtsklik als administrator.")));
         _rcAdmin = new CheckBox { Content = L.T("Openen als administrator") };
         _rcAdmin.Click += (_, _) => _w.RightClickAdmin = _rcAdmin.IsChecked == true;
         right.Children.Add(Ui.Row(L.T("Rechten"), _rcAdmin,

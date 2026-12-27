@@ -1,5 +1,20 @@
 # What's new?
 
+## 1.20 (27-12-2026)
+
+**Nieuw**
+
+- **RDP-knoppen**: verbind vanuit het wiel met een server via Extern bureaublad. Met poort, beeld, beheersessie, RD Gateway en Restricted Admin of Remote Credential Guard.
+- Op het tabblad **Extra** van een RDP-knop: gebruikersnaam, delen en geluid, of een bestaand .rdp-bestand. Windows toont daarbij elke keer een waarschuwing.
+- **RDP uit CSV…** in de command-editor maakt in één keer knoppen voor een lijst servers, in mappen.
+- Engels is gesplitst in **Brits** en **Amerikaans** Engels.
+
+**Gewijzigd**
+
+- Bij importeren zie je met welke servers een set kan verbinden.
+- De uitleg onderin de updatemelding is blauw en valt zo meer op.
+- Datums bij "What's new?" volgen de taal van de app.
+
 ## 1.19.1 (27-12-2026)
 
 **Opgelost**

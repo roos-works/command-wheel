@@ -53,6 +53,7 @@ internal static class PreviewRenderer
         editor.TestTabsAndBackup(outDir);
         editor.TestUndo(outDir);
         editor.TestOpeners(outDir);
+        editor.TestRdp(outDir);
         editor.SelectForPreview(1, 2);
         SaveWindow(editor, Path.Combine(outDir, "venster-editor.png"));
         editor.SelectForPreview(1, -1);
@@ -210,6 +211,7 @@ internal static class PreviewRenderer
             ("setup-nieuwer", () => new SetupWindow(SetupMode.NewerInstalled, app, new Version(9, 0, 0))), ("setup-verwijderen", () => new SetupWindow(SetupMode.Uninstall, app)),
             ("update", () => new UpdateWindow(app, new UpdateInfo(new Version(1, 99, 0), "x.exe", "", new[] { "…" }), automatic: true)),
             ("licentie", () => new LicenseWindow(ask: true, again: true)), ("about", () => new AboutWindow(app)), ("changelog", () => new ChangelogWindow()),
+            ("rdp-csv", () => TestCsvWindow(outDir)),
             ("invulvelden", () => new FillInWindow(new CommandItem { Label = "ping", Command = "ping {vraag:Server}" })),
             ("back-ups", () => new BackupWindow(new() { new("", DateTime.Now, items), new("", DateTime.Now.AddDays(-9), items.GetRange(0, 1)) })),
         })
@@ -224,9 +226,20 @@ internal static class PreviewRenderer
         shot = "vraag-opslaan"; Dialog.AskSave(editor, L.T("je commands"));
         shot = "vraag-riskant"; app.AskConfirm(new CommandItem { Label = "Server", Command = "Restart-Computer -Force", Enter = true, Confirm = true }, false);
         shot = "vraag-programma"; app.AskConfirm(new CommandItem { Label = "RDP", Command = @"%windir%\system32\mstsc.exe", Action = CommandItem.ProgramAction, Confirm = true }, true);
+        shot = "vraag-rdp"; app.AskConfirm(new CommandItem { Label = "DC", Command = "srv-dc01", Action = CommandItem.RdpAction, Confirm = true }, false);
         shot = "vraag-website"; app.AskConfirm(new CommandItem { Label = "Portal", Command = "https://portal.azure.com", Action = CommandItem.WebsiteAction, Private = true, Confirm = true }, false);
         Dialog.TestHook = null;
         return 0;
+    }
+
+    static Window TestCsvWindow(string outDir)
+    {
+        string csv = Path.Combine(outDir, "servers-test.csv");
+        File.WriteAllText(csv, RdpCsv.Example() + "x;a b\r\n,a b\r\n");
+        var w = new RdpCsvWindow(new[] { new CommandItem { Action = CommandItem.RdpAction, Command = "rds01.fabrikam.com" } }, 10);
+        w.Show(csv);
+        File.Delete(csv);
+        return w;
     }
 
     /// <summary>
@@ -237,7 +250,7 @@ internal static class PreviewRenderer
         Directory.CreateDirectory(outDir);
         var app = new App();
         // Nederlands zonder achtervoegsel.
-        foreach (var (code, _, _) in L.Languages)
+        foreach (var (code, _, _) in L.Languages.Where(l => L.BaseOf(l.Code) == l.Code)) // een variant gebruikt de beelden van de taal zelf
         foreach (var theme in new[] { UiTheme.Light, UiTheme.Dark })
         {
             L.Set(code);
@@ -285,7 +298,7 @@ internal static class PreviewRenderer
         if (least < 15) throw new InvalidOperationException("Instellingen past niet zonder scrollen:\n" + string.Join("\n", lines));
     }
 
-    static void ShowOffscreen(Window w)
+    internal static void ShowOffscreen(Window w)
     {
         w.WindowStartupLocation = WindowStartupLocation.Manual;
         w.Left = -32000; w.Top = -32000;

@@ -1,5 +1,20 @@
 # Neuigkeiten
 
+## 1.20 (27-12-2026)
+
+**Neu**
+
+- **RDP-Schaltflächen**: Verbinden Sie sich aus dem Rad per Remotedesktop mit einem Server. Mit Port, Anzeige, Verwaltungssitzung, RD-Gateway und Restricted Admin oder Remote Credential Guard.
+- Auf der Registerkarte **Extra** einer RDP-Schaltfläche: Benutzername, Freigeben und Ton oder eine vorhandene .rdp-Datei. Windows zeigt dabei jedes Mal eine Warnung.
+- **RDP aus CSV…** im Befehlseditor erstellt in einem Schritt Schaltflächen für eine Liste von Servern, in Ordnern.
+- Englisch ist jetzt in **britisches** und **amerikanisches** Englisch aufgeteilt.
+
+**Geändert**
+
+- Beim Importieren sehen Sie, mit welchen Servern sich ein Satz verbinden kann.
+- Der Hinweis unten in der Updatemeldung ist blau und fällt so mehr auf.
+- Datumsangaben unter „Neuigkeiten“ folgen der Sprache der App.
+
 ## 1.19.1 (27-12-2026)
 
 **Behoben**

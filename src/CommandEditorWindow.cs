@@ -55,7 +55,7 @@ internal sealed class CommandEditorWindow : Window
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
         var header = (StackPanel)Ui.PageHeader(L.T("Commands bewerken"),
-            L.T("Stel je wiel samen: maak mappen, voeg commands, websites en programma's toe en zie direct het resultaat."));
+            L.T("Stel je wiel samen: maak mappen, voeg commands, websites, programma's en servers toe en zie direct het resultaat."));
         root.Children.Add(header);
         var transfer = new StackPanel
         {
@@ -73,9 +73,14 @@ internal sealed class CommandEditorWindow : Window
         backups.ToolTip = L.T("Een eerder opgeslagen set terugzetten");
         backups.Margin = new Thickness(0, 0, 8, 0);
         backups.Click += (_, _) => RestoreBackup();
+        var servers = Ui.Btn(L.T("RDP uit CSV…"), "", CommandItem.RdpIcon);
+        servers.ToolTip = L.T("Knoppen toevoegen voor alle servers in een CSV-bestand");
+        servers.Margin = new Thickness(8, 0, 0, 0);
+        servers.Click += (_, _) => ImportServers();
         transfer.Children.Add(backups);
         transfer.Children.Add(import);
         transfer.Children.Add(export);
+        transfer.Children.Add(servers);
         root.Children.Add(transfer);
 
         var body = new Grid { Margin = new Thickness(24, 0, 24, 0) };
@@ -96,7 +101,8 @@ internal sealed class CommandEditorWindow : Window
         root.SizeChanged += (_, e) =>
         {
             bool narrow = e.NewSize.Width < 1080;
-            previewCard.Visibility = header.Children[1].Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
+            previewCard.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
+            header.Children[1].Visibility = e.NewSize.Width < 1400 ? Visibility.Collapsed : Visibility.Visible; // anders loopt hij door de knoppen
             body.ColumnDefinitions[2].Width = narrow ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
         };
 
@@ -134,6 +140,7 @@ internal sealed class CommandEditorWindow : Window
         (L.T("Klembord"), "📋", L.T("Knop die de inhoud van het klembord plakt"), L.T("Plakt of typt wat je hebt gekopieerd"), NewClipboard),
         (L.T("Website"), "🌐", L.T("Knop die een website opent in een browser naar keuze"), L.T("Opent een adres in een browser naar keuze"), NewWebsite),
         (L.T("Programma"), "🚀", L.T("Knop die een geïnstalleerd programma start"), L.T("Start een geïnstalleerd programma"), NewProgram),
+        ("RDP", CommandItem.RdpIcon, L.T("Knop die verbinding maakt met een server via Extern bureaublad"), L.T("Verbindt met een server via Extern bureaublad"), NewRdp),
     };
 
     /// <summary>Grote knop met icoon, naam en korte uitleg, voor een lege plek.</summary>
@@ -422,6 +429,7 @@ internal sealed class CommandEditorWindow : Window
     static CommandItem NewFolder() => new() { Label = L.T("Nieuwe map"), Icon = "📁", Items = new List<CommandItem>() };
     static CommandItem NewWebsite() => new() { Label = L.T("Website"), Icon = "🌐", Command = "", Action = CommandItem.WebsiteAction };
     static CommandItem NewProgram() => new() { Label = L.T("Programma"), Command = "", Action = CommandItem.ProgramAction };
+    static CommandItem NewRdp() => new() { Label = "RDP", Icon = CommandItem.RdpIcon, Command = "", Action = CommandItem.RdpAction };
     static CommandItem NewClipboard() => new() { Label = L.T("Klembord plakken"), Icon = "📋", Action = CommandItem.ClipboardAction };
 
     List<CommandItem>? ParentList(CommandItem item) => FindParent(_root, item);
@@ -733,7 +741,7 @@ internal sealed class CommandEditorWindow : Window
             };
         else if (Problem(it) is { } problem)
             sub = new TextBlock { Text = problem, Foreground = Ui.Warning, FontSize = 11.5, FontStyle = FontStyles.Italic };
-        else if (it.IsProgram && Programs.IsMissing(it.Command))
+        else if (it.IsProgram && Programs.IsMissing(it.Command) || it.IsRdpFile && Programs.IsMissing(it.Rdp!.File))
             sub = new TextBlock { Text = L.T("niet gevonden op deze pc"), Foreground = Ui.Warning, FontSize = 11.5, FontStyle = FontStyles.Italic };
         else
             sub = new TextBlock { Text = it.ActionText.Replace("\n", " ⏎ "), Foreground = Ui.Muted, FontSize = 11.5, FontFamily = Ui.Mono };
@@ -769,11 +777,12 @@ internal sealed class CommandEditorWindow : Window
         return g;
     }
 
-    static string KindIcon(CommandItem it) => it.IsGroup ? "📁" : it.IsClipboard ? "📋" : it.IsWebsite ? "🌐" : it.IsProgram ? "🚀" : "⌨";
+    static string KindIcon(CommandItem it) => it.IsGroup ? "📁" : it.IsClipboard ? "📋" : it.IsWebsite ? "🌐" : it.IsProgram ? "🚀" : it.IsRdp ? CommandItem.RdpIcon : "⌨";
 
     /// <summary>Wat er aan deze knop nog ontbreekt, of null als hij compleet is.</summary>
     static string? Problem(CommandItem it) =>
-        it.IsWebsite ? string.IsNullOrWhiteSpace(it.Command) ? L.T("nog geen adres ingevuld") : Browsers.IsValid(it.Command) ? null : L.T("geen geldig webadres")
+        it.IsRdp ? Rdp.Problem(it)
+        : it.IsWebsite ? string.IsNullOrWhiteSpace(it.Command) ? L.T("nog geen adres ingevuld") : Browsers.IsValid(it.Command) ? null : L.T("geen geldig webadres")
         : !string.IsNullOrWhiteSpace(it.Command) ? null
         : it.IsProgram ? L.T("nog geen programma gekozen") : L.T("nog geen command ingevuld");
 
@@ -859,9 +868,9 @@ internal sealed class CommandEditorWindow : Window
         var p = new StackPanel();
         var run = new StackPanel();
         var where = it.IsGroup ? p : new StackPanel();
-        string type = it.IsGroup ? L.T("Map") : it.IsClipboard ? L.T("Klembordknop") : it.IsWebsite ? L.T("Website") : it.IsProgram ? L.T("Programma") : L.T("Command");
+        string type = it.IsGroup ? L.T("Map") : it.IsClipboard ? L.T("Klembordknop") : it.IsWebsite ? L.T("Website") : it.IsProgram ? L.T("Programma") : it.IsRdp ? L.T("RDP-verbinding") : L.T("Command");
         string typeIcon = KindIcon(it);
-        bool opens = it.IsWebsite || it.IsProgram; // opent iets, in plaats van te typen of te plakken
+        bool opens = it.IsOpener;
 
         // Naam
         _nameBox = Field("naam", new TextBox { Text = it.Label });
@@ -886,6 +895,12 @@ internal sealed class CommandEditorWindow : Window
 
         if (it.IsWebsite) AddWebsiteRows(p, it);
         if (it.IsProgram) AddProgramRows(p, it);
+        var extra = new StackPanel();
+        if (it.IsRdp)
+        {
+            AddRdpRows(p, it);
+            AddRdpExtraRows(extra, it);
+        }
 
         if (!it.IsGroup && !it.IsClipboard && !opens)
         {
@@ -973,7 +988,8 @@ internal sealed class CommandEditorWindow : Window
             riskHelp.Foreground = Ui.Text;
             riskHelp.Margin = new Thickness(27, 4, 0, 0);
             risk.Children.Add(riskHelp);
-            run.Children.Add(new Border
+            // RDP heeft geen tabblad Uitvoeren: daar staan de extra opties op die plek.
+            (it.IsRdp ? where : run).Children.Add(new Border
             {
                 Child = risk, Background = Ui.B("DangerHover"), BorderBrush = Ui.B("DangerText"), BorderThickness = new Thickness(1.5),
                 CornerRadius = new CornerRadius(9), Padding = new Thickness(14, 11, 14, 12), Margin = new Thickness(0, 2, 0, 10),
@@ -1005,7 +1021,7 @@ internal sealed class CommandEditorWindow : Window
         }
         heading.Children.Add(title);
         page.Children.Add(heading);
-        page.Children.Add(it.IsGroup ? Scroll(p) : BuildTabs((L.T("Inhoud"), p), (L.T("Uitvoeren"), run), (opens ? L.T("Sneltoets en plek") : L.T("Plak en sneltoets"), where)));
+        page.Children.Add(it.IsGroup ? Scroll(p) : BuildTabs((L.T("Inhoud"), p), it.IsRdp ? (L.T("Extra (.rdp)"), extra) : (L.T("Uitvoeren"), run), (opens ? L.T("Sneltoets en plek") : L.T("Plak en sneltoets"), where)));
         _detailHost.Content = page;
     }
 
@@ -1131,6 +1147,189 @@ internal sealed class CommandEditorWindow : Window
             if (await Programs.CanElevateAsync(target)) { admin.IsEnabled = true; return; }
             adminHelp.Text = L.T("Windows kan deze app niet als administrator starten.");
         }
+    }
+
+    /// <summary>Past een RDP-optie aan. Is daarna alles weer standaard, dan komt er niets in commands.json.</summary>
+    void SetRdp(CommandItem it, Action<RdpOptions> change)
+    {
+        var o = it.Rdp ?? new RdpOptions();
+        change(o);
+        it.Rdp = o.IsEmpty ? null : o;
+        Changed(it);
+    }
+
+    static ComboBox Choice(int selected, params string[] names)
+    {
+        var box = new ComboBox();
+        foreach (var n in names) box.Items.Add(n);
+        box.SelectedIndex = selected;
+        return box;
+    }
+
+    static StackPanel Column(params UIElement[] items)
+    {
+        var sp = new StackPanel();
+        foreach (var i in items) sp.Children.Add(i);
+        return sp;
+    }
+
+    /// <summary>De basisopties: die gaan als parameter mee naar mstsc, zonder .rdp-bestand en dus zonder waarschuwing.</summary>
+    void AddRdpRows(StackPanel p, CommandItem it)
+    {
+        if (it.IsRdpFile)
+        {
+            p.Children.Add(Ui.Row(L.T("Server"), new TextBlock { Text = Programs.ShortName(it.Rdp!.File), FontFamily = Ui.Mono, Margin = new Thickness(0, 7, 0, 0), TextWrapping = TextWrapping.Wrap },
+                L.T("Deze knop opent een .rdp-bestand. De server en alle opties staan daarin; het bestand kies je op het tabblad Extra."), labelWidth: 120));
+            return;
+        }
+        var now = it.Rdp ?? new RdpOptions();
+        TextBlock Wrong(string text) => new() { Text = text, FontSize = 11.5, Foreground = Ui.Warning, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 3, 0, 0), Visibility = Visibility.Collapsed };
+        static void Show(TextBlock t, bool wrong) => t.Visibility = wrong ? Visibility.Visible : Visibility.Collapsed;
+
+        var host = Field("command", new TextBox { Text = it.Command ?? "", FontFamily = Ui.Mono });
+        var badHost = Wrong(L.T("Dit is geen geldige servernaam of IP-adres."));
+        void CheckHost() => Show(badHost, !string.IsNullOrWhiteSpace(it.Command) && !Rdp.IsValid(it.Command));
+        host.TextChanged += (_, _) =>
+        {
+            // De naam gaat mee met de server, tenzij je die zelf hebt aangepast.
+            string old = (it.Command ?? "").Trim(), fresh = host.Text.Trim();
+            bool follow = it.Label.Length == 0 || it.Label == "RDP" || it.Label == old;
+            it.Command = host.Text;
+            CheckHost();
+            if (follow && !FillIn.Has(fresh) && !fresh.Contains('{')) _nameBox!.Text = fresh.Length == 0 ? "RDP" : fresh;
+            Changed(it);
+        };
+        CheckHost();
+        var ask = AskButton(host);
+        ask.Margin = new Thickness(0, 6, 0, 0);
+        p.Children.Add(Ui.Row(L.T("Server"), Column(host, badHost, ask), L.T("Naam of IP-adres, met een andere poort als srv01:3390. Met {vraag:Server} wordt er eerst om de server gevraagd."), labelWidth: 120));
+
+        var screen = Choice(now.Screen is { } s ? (int)s + 1 : 0, L.T("Zoals ingesteld in Extern bureaublad"), L.T("Volledig scherm"), L.T("Volledig scherm, op alle beeldschermen"), L.T("Venster"));
+        TextBox Size(string key, int? value, int standard, Action<RdpOptions, int?> set)
+        {
+            var box = Field(key, new TextBox { Text = (value ?? standard).ToString(), Width = 76 });
+            box.TextChanged += (_, _) => SetRdp(it, o => set(o, int.TryParse(box.Text.Trim(), out int n) ? n == standard ? null : n : 0)); // 0 = ongeldig
+            return box;
+        }
+        var size = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0), Visibility = now.Screen == RdpScreen.Window ? Visibility.Visible : Visibility.Collapsed };
+        size.Children.Add(Size("breedte", now.Width, Rdp.DefaultWidth, (o, n) => o.Width = n));
+        size.Children.Add(new TextBlock { Text = "×", Margin = new Thickness(8, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center });
+        size.Children.Add(Size("hoogte", now.Height, Rdp.DefaultHeight, (o, n) => o.Height = n));
+        size.Children.Add(new TextBlock { Text = L.F($"pixels ({Rdp.MinSize} tot {Rdp.MaxSize})"), Foreground = Ui.Muted, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
+        screen.SelectionChanged += (_, _) =>
+        {
+            size.Visibility = screen.SelectedIndex == 3 ? Visibility.Visible : Visibility.Collapsed;
+            SetRdp(it, o => o.Screen = screen.SelectedIndex <= 0 ? null : (RdpScreen)(screen.SelectedIndex - 1));
+        };
+        p.Children.Add(Ui.Row(L.T("Beeld"), Column(screen, size), labelWidth: 120));
+
+        CheckBox Check(string text, bool on, Action<RdpOptions, bool?> set)
+        {
+            var box = new CheckBox { Content = text, IsChecked = on };
+            box.Click += (_, _) => SetRdp(it, o => set(o, box.IsChecked == true ? true : null));
+            return box;
+        }
+        p.Children.Add(Ui.Row(L.T("Sessie"), Check(L.T("Beheersessie (/admin)"), now.AdminSession == true, (o, on) => o.AdminSession = on),
+            L.T("Verbindt ook als een RDS-server geen licentie of sessie meer vrij heeft."), labelWidth: 120));
+        p.Children.Add(Ui.Row(L.T("Aanmelden"), Check(L.T("Altijd om aanmeldgegevens vragen"), now.Prompt == true, (o, on) => o.Prompt = on),
+            L.T("Handig als je met meer accounts werkt. De app bewaart nooit wachtwoorden; dat kan Windows zelf doen."), labelWidth: 120));
+
+        var gateway = Field("gateway", new TextBox { Text = now.Gateway ?? "", FontFamily = Ui.Mono });
+        var badGateway = Wrong(L.T("Dit is geen geldige servernaam of IP-adres."));
+        void CheckGateway() => Show(badGateway, !string.IsNullOrWhiteSpace(it.Rdp?.Gateway) && Rdp.Normalize(it.Rdp.Gateway) == null);
+        gateway.TextChanged += (_, _) => { SetRdp(it, o => o.Gateway = string.IsNullOrWhiteSpace(gateway.Text) ? null : gateway.Text.Trim()); CheckGateway(); };
+        CheckGateway();
+        p.Children.Add(Ui.Row(L.T("RD Gateway"), Column(gateway, badGateway), L.T("Optioneel, voor klanten die je via een gateway bereikt."), labelWidth: 120));
+
+        var protection = Choice(now.Protection is { } pr ? (int)pr + 1 : 0, L.T("Normaal"), "Restricted Admin", "Remote Credential Guard");
+        protection.SelectionChanged += (_, _) => SetRdp(it, o => o.Protection = protection.SelectedIndex <= 0 ? null : (RdpProtection)(protection.SelectedIndex - 1));
+        p.Children.Add(Ui.Row(L.T("Beveiliging"), protection, L.T("De laatste twee sturen je wachtwoord niet naar de server. De server moet dat ondersteunen."), labelWidth: 120));
+    }
+
+    /// <summary>Alles waar een .rdp-bestand voor nodig is, met de waarschuwing die Windows daarbij toont.</summary>
+    void AddRdpExtraRows(StackPanel p, CommandItem it)
+    {
+        var now = it.Rdp ?? new RdpOptions();
+        p.Children.Add(new Border
+        {
+            Background = Ui.WarningBg, BorderBrush = Ui.Warning, BorderThickness = new Thickness(1.5), CornerRadius = new CornerRadius(9),
+            Padding = new Thickness(14, 11, 14, 12), Margin = new Thickness(0, 2, 0, 10),
+            Child = Column(
+                new TextBlock { Text = L.T("⚠  Windows vraagt dan elke keer om bevestiging"), FontWeight = FontWeights.SemiBold, FontSize = 14, Foreground = Ui.Warning, TextWrapping = TextWrapping.Wrap },
+                new TextBlock
+                {
+                    Text = L.T("Voor deze opties maakt de app bij elke verbinding een tijdelijk .rdp-bestand. Windows toont daarbij altijd een beveiligingswaarschuwing, omdat het bestand niet ondertekend is. " +
+                               "Wat je wilt delen, zoals het klembord, moet je in die melding zelf nog aanvinken."),
+                    TextWrapping = TextWrapping.Wrap, FontSize = 12, LineHeight = 17, Margin = new Thickness(0, 5, 0, 0),
+                }),
+        });
+
+        var use = Choice(now.Extra is { } x ? (int)x + 1 : 0, L.T("Niet gebruiken (geen waarschuwing)"), L.T("Extra opties gebruiken"), L.T("Een bestaand .rdp-bestand openen"));
+        use.SelectionChanged += (_, _) =>
+        {
+            SetRdp(it, o => o.Extra = use.SelectedIndex <= 0 ? null : (RdpExtra)(use.SelectedIndex - 1));
+            ShowDetail();
+        };
+        p.Children.Add(Ui.Row(L.T(".rdp-bestand"), use, now.Extra == null ? L.T("Klembord, schijven en geluid volgen dan wat je in Extern bureaublad zelf hebt ingesteld.") : null, labelWidth: 120));
+
+        if (now.Extra == RdpExtra.File)
+        {
+            var path = Field("rdpbestand", new TextBox { Text = now.File ?? "", FontFamily = Ui.Mono });
+            path.TextChanged += (_, _) => SetRdp(it, o => o.File = string.IsNullOrWhiteSpace(path.Text) ? null : path.Text.Trim().Trim('"'));
+            var browse = Ui.Btn(L.T("Bladeren…"));
+            browse.Margin = new Thickness(8, 0, 0, 0);
+            browse.Click += (_, _) =>
+            {
+                var dlg = new Microsoft.Win32.OpenFileDialog { Filter = L.T("Extern-bureaubladbestand (*.rdp)|*.rdp"), Title = L.T("Een bestaand .rdp-bestand openen") };
+                if (dlg.ShowDialog(this) != true) return;
+                path.Text = Programs.Portable(dlg.FileName);
+                if (it.Label.Length == 0 || it.Label == "RDP") _nameBox!.Text = Path.GetFileNameWithoutExtension(dlg.FileName);
+            };
+            var row = new DockPanel();
+            DockPanel.SetDock(browse, Dock.Right);
+            row.Children.Add(browse);
+            row.Children.Add(path);
+            p.Children.Add(Ui.Row(L.T("Bestand"), row, L.T("Bij exporteren gaat alleen de verwijzing mee, niet het bestand zelf."), labelWidth: 120));
+            return;
+        }
+        if (now.Extra == null) return;
+
+        var user = Field("gebruiker", new TextBox { Text = now.User ?? "" });
+        user.TextChanged += (_, _) => SetRdp(it, o => o.User = string.IsNullOrWhiteSpace(user.Text) ? null : user.Text.Trim());
+        p.Children.Add(Ui.Row(L.T("Gebruikersnaam"), user, L.T(@"Alvast ingevuld bij het aanmelden, bijvoorbeeld DOMEIN\naam. Gaat ook mee bij exporteren."), labelWidth: 120));
+
+        CheckBox Share(string text, bool on, Action<RdpOptions, bool> set)
+        {
+            var box = new CheckBox { Content = text, IsChecked = on, Margin = new Thickness(0, 5, 0, 3) };
+            box.Click += (_, _) => SetRdp(it, o => set(o, box.IsChecked == true));
+            return box;
+        }
+        p.Children.Add(Ui.Row(L.T("Delen"), Column(
+            Share(L.T("Klembord"), now.Clipboard != false, (o, on) => o.Clipboard = on ? null : false),
+            Share(L.T("Schijven van deze pc"), now.Drives == true, (o, on) => o.Drives = on ? true : null),
+            Share(L.T("Printers"), now.Printers == true, (o, on) => o.Printers = on ? true : null)),
+            L.T("Windows biedt deze onderdelen aan in de melding. Vink ze daar aan."), labelWidth: 120));
+        var sound = Choice((int)(now.Sound ?? RdpSound.Local), L.T("Op deze pc afspelen"), L.T("Op de server afspelen"), L.T("Uit"));
+        sound.SelectionChanged += (_, _) => SetRdp(it, o => o.Sound = sound.SelectedIndex <= 0 ? null : (RdpSound)sound.SelectedIndex);
+        p.Children.Add(Ui.Row(L.T("Geluid"), sound, labelWidth: 120));
+    }
+
+    /// <summary>Servers uit een CSV-bestand: komen als nieuwe map op de gekozen plek, naast wat er al is.</summary>
+    void ImportServers()
+    {
+        var w = new RdpCsvWindow(App.AllItems(_root), Slots) { Owner = this };
+        w.ShowDialog();
+        if (w.Folder is { } folder) AddServers(folder);
+    }
+
+    void AddServers(CommandItem folder)
+    {
+        int count = CountAll(_root);
+        AddItem(folder);
+        if (CountAll(_root) == count) return; // geen plek; dat is al gemeld
+        _expanded.Add(folder);
+        if (_nodes.TryGetValue(folder, out var node)) node.IsExpanded = true;
+        Ui.ShowToast((Grid)Content, L.T("Geïmporteerd – klik op Opslaan"));
     }
 
     void AddPasteRows(StackPanel run, CommandItem it)
@@ -1533,8 +1732,12 @@ internal sealed class CommandEditorWindow : Window
     {
         var lines = App.AllItems(list).Where(i => i.IsProgram && i.IsExecutable)
             .Select(i => $"• {i.DisplayLabel}: {Programs.Expand(i.Command!)} {i.Arguments}".TrimEnd() + (i.Admin == true ? L.T(" (als administrator)") : "")).Distinct().ToList();
-        if (lines.Count == 0) return "";
-        return L.T("\n\nDeze set heeft knoppen die een programma starten. Controleer of je ze vertrouwt:\n") + string.Join("\n", lines);
+        string text = lines.Count == 0 ? "" : L.T("\n\nDeze set heeft knoppen die een programma starten. Controleer of je ze vertrouwt:\n") + string.Join("\n", lines);
+        var servers = App.AllItems(list).Where(i => i.IsRdp && i.IsExecutable).Select(i => i.ActionText).Distinct().ToList();
+        if (servers.Count > 0)
+            text += L.T("\n\nDeze set heeft knoppen die met deze servers verbinden:\n") + string.Join("\n", servers.Take(10).Select(s => "• " + s)) +
+                    (servers.Count > 10 ? "\n" + L.F($"• en nog {servers.Count - 10}") : "");
+        return text;
     }
 
     void RestoreBackup()
@@ -1608,7 +1811,8 @@ internal sealed class CommandEditorWindow : Window
         SelectForPreview(1, 2); Tabs("command");
         SelectForPreview(1, -1); Save("map");
         SelectForPreview(8, -1); Tabs("klembord");
-        foreach (var (item, name) in new[] { (NewWebsite(), "website"), (NewProgram(), "programma") })
+        foreach (var (item, name) in new[] { (NewWebsite(), "website"), (NewProgram(), "programma"), (NewRdp(), "rdp"),
+            (new CommandItem { Label = "srv-dc01", Command = "srv-dc01", Action = CommandItem.RdpAction, Rdp = new() { Screen = RdpScreen.Window, Extra = RdpExtra.Options } }, "rdp-extra") })
         {
             _root[0] = item;
             RebuildTree(item);
@@ -1895,6 +2099,108 @@ internal sealed class CommandEditorWindow : Window
         PreviewRenderer.Pump(300);
         PreviewRenderer.SaveWindow(this, Shot("editor-programma-weg"));
         Undo();
+        Load(_app.Commands);
+    }
+
+    /// <summary>Alleen voor de --render ontwikkelmodus: RDP-knoppen, de extra opties en servers uit een CSV-bestand.</summary>
+    internal void TestRdp(string outDir)
+    {
+        void Expect(bool ok, string what) { if (!ok) throw new InvalidOperationException("RDP: " + what); }
+        string Shot(string n) => Path.Combine(outDir, n + ".png");
+        string Json() => JsonSerializer.Serialize(_root, ConfigStore.Json);
+        IEnumerable<T> All<T>(DependencyObject o) where T : DependencyObject =>
+            LogicalTreeHelper.GetChildren(o).OfType<DependencyObject>().SelectMany(c => (c is T t ? new[] { t } : Array.Empty<T>()).Concat(All<T>(c)));
+        T[] Here<T>() where T : DependencyObject => All<T>((DependencyObject)_detailHost.Content).ToArray();
+        void Tick(string text)
+        {
+            var box = Here<CheckBox>().Single(c => Equals(c.Content, text));
+            _tree.Focus(); // een echte klik haalt de focus ook uit het tekstvak
+            box.IsChecked = box.IsChecked != true;
+            box.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        }
+
+        Load(new[] { new CommandItem { Label = "a", Command = "echo a" } });
+        AddItem(NewRdp());
+        Expect(Problem(_selected!) == "nog geen server ingevuld", "lege server moet gemeld worden");
+        PreviewRenderer.SaveWindow(this, Shot("editor-rdp-leeg"));
+        _fields["command"].Text = "srv dc01 /shadow:1";
+        Expect(Problem(_selected!) == "geen geldige servernaam", "geen parameters via de servernaam");
+        PreviewRenderer.SaveWindow(this, Shot("editor-rdp-fout"));
+        _fields["command"].Text = "srv-dc01:3390";
+        Expect(Problem(_selected!) == null && _selected!.Label == "srv-dc01:3390", "naam moet meegaan met de server, niet " + _selected!.Label);
+        _nameBox!.Text = "Domeincontroller";
+        _fields["command"].Text = "srv-dc01";
+        Expect(_selected.Label == "Domeincontroller" && _selected.Rdp == null, "eigen naam blijft staan, en zonder opties niets in het bestand");
+
+        string before = Json();
+        Tick("Beheersessie (/admin)");
+        Expect(_selected.Rdp?.AdminSession == true, "beheersessie");
+        Tick("Beheersessie (/admin)");
+        Expect(Json() == before, "uitzetten laat niets achter");
+        Undo();
+        Expect(_selected!.Rdp?.AdminSession == true, "ongedaan maken geldt ook voor de opties");
+        Here<ComboBox>().First(c => c.Items.Contains("Volledig scherm")).SelectedIndex = 3;
+        _fields["breedte"].Text = "19x";
+        Expect(Problem(_selected) == "geen geldige venstergrootte", "venstergrootte controleren");
+        _fields["breedte"].Text = "1920";
+        _fields["hoogte"].Text = "1080";
+        _fields["gateway"].Text = "gateway.contoso.com";
+        Expect(Problem(_selected) == null && _selected.Rdp is { Screen: RdpScreen.Window, Width: 1920, Height: 1080, Gateway: "gateway.contoso.com" }, "opties");
+        PreviewRenderer.SaveWindow(this, Shot("editor-rdp"));
+        _detailTab = 1; ShowDetail();
+        PreviewRenderer.SaveWindow(this, Shot("editor-rdp-extra-uit"));
+        Here<ComboBox>().First(c => c.Items.Contains("Extra opties gebruiken")).SelectedIndex = 1;
+        _fields["gebruiker"].Text = @"CONTOSO\admin";
+        Tick("Klembord");
+        Expect(_selected.Rdp is { Extra: RdpExtra.Options, User: @"CONTOSO\admin", Clipboard: false }, "extra opties");
+        PreviewRenderer.SaveWindow(this, Shot("editor-rdp-extra"));
+        Ui.SetTheme(UiTheme.Dark);
+        PreviewRenderer.SaveWindow(this, Shot("editor-rdp-extra-donker"));
+        Ui.SetTheme(UiTheme.Light);
+        Duplicate();
+        Expect(!ReferenceEquals(_root[1].Rdp, _root[2].Rdp) && _root[1].Rdp == _root[2].Rdp, "een kopie heeft eigen opties");
+        Here<ComboBox>().First(c => c.Items.Contains("Extra opties gebruiken")).SelectedIndex = 2;
+        Expect(_selected!.IsRdpFile && !_selected.IsExecutable && Problem(_selected) == "nog geen .rdp-bestand gekozen", "bestand nog kiezen");
+        _fields["rdpbestand"].Text = @"%USERPROFILE%\Bestaat niet\klant.rdp";
+        Expect(Problem(_selected) == null && _selected.IsExecutable && _selected.FillText == null && _selected.ActionText == "klant.rdp", "bestaand .rdp-bestand");
+        PreviewRenderer.SaveWindow(this, Shot("editor-rdp-bestand"));
+        _detailTab = 0; ShowDetail();
+        PreviewRenderer.SaveWindow(this, Shot("editor-rdp-bestand-inhoud"));
+        _detailTab = 2; ShowDetail();
+        PreviewRenderer.SaveWindow(this, Shot("editor-rdp-plek"));
+        _detailTab = 0;
+
+        string file = Path.Combine(outDir, "export-test.json");
+        ConfigStore.ExportCommands(file, _root);
+        Expect(JsonSerializer.Serialize(ConfigStore.ParseCommandsFile(file), ConfigStore.Json) == Json(), "export en import moeten gelijk zijn");
+        File.Delete(file);
+        Expect(ProgramsIn(_root).Contains("• srv-dc01") && ProgramsIn(_root).Contains("• klant.rdp"), "import moet de servers tonen");
+
+        // CSV: één stap om ongedaan te maken, en dezelfde servers komen er geen tweede keer in.
+        string csv = Path.Combine(outDir, "servers-test.csv");
+        File.WriteAllText(csv, "Name;Host;Folder;Username\r\nDC;srv-dc01;;\r\nA;srv-a;Contoso;CONTOSO\\jan\r\nB;srv-b;Contoso;\r\nFout;srv b;;\r\n");
+        RebuildTree(null, new EmptySlot(_root, 5));
+        var w = new RdpCsvWindow(App.AllItems(_root), Slots) { Owner = this };
+        PreviewRenderer.ShowOffscreen(w);
+        PreviewRenderer.SaveWindow(w, Shot("rdp-csv-leeg"));
+        w.Show(csv);
+        PreviewRenderer.SaveWindow(w, Shot("rdp-csv"));
+        Expect(w.Add.IsEnabled, "toevoegen moet kunnen");
+        w.Add.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        before = Json();
+        AddServers(w.Folder!);
+        Expect(_root[5].Items is { Count: 1 } added && added[0].Label == "Contoso" && added[0].Items!.Count == 2 && added[0].Items![0].Rdp == null, "map met de nieuwe servers op de gekozen plek");
+        PreviewRenderer.SaveWindow(this, Shot("editor-rdp-csv"));
+        Undo();
+        Expect(Json() == before, "import in één stap ongedaan maken");
+        Redo();
+        var again = new RdpCsvWindow(App.AllItems(_root), Slots) { Owner = this };
+        PreviewRenderer.ShowOffscreen(again);
+        again.Show(csv);
+        Expect(!again.Add.IsEnabled, "alles staat er al in");
+        again.Close();
+        File.Delete(csv);
+        PreviewRenderer.Pump(3000); // tot de melding weg is
         Load(_app.Commands);
     }
 

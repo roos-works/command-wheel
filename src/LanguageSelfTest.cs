@@ -50,7 +50,16 @@ internal static class LanguageSelfTest
         System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo("pl-PL");
         check("Windows in een onbekende taal geeft Nederlands", L.Resolve(L.FollowWindows) == "nl", "");
         System.Globalization.CultureInfo.CurrentUICulture = windows;
+        foreach (var (name, code) in new[] { ("en-AU", "en"), ("en-US", "en-US"), ("de-AT", "de"), ("es-MX", "es") })
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo(name);
+            check($"Windows in {name} geeft {code}", L.Resolve(L.FollowWindows) == code, L.Resolve(L.FollowWindows));
+        }
+        System.Globalization.CultureInfo.CurrentUICulture = windows;
+        L.Set("en-US");
+        check("Amerikaans Engels", L.T("Licentie") == "License" && L.T("Opslaan") == "Save" && ChangelogWindow.ShowDate("27-12-2026") == "12/27/2026", L.T("Licentie") + " " + ChangelogWindow.ShowDate("27-12-2026"));
         L.Set("en");
+        check("Brits Engels", L.T("Licentie") == "Licence" && ChangelogWindow.ShowDate("27-12-2026") == "27/12/2026", L.T("Licentie") + " " + ChangelogWindow.ShowDate("27-12-2026"));
         check("Engels", L.T("Opslaan") == "Save" && L.F($"Versie {1}") == "Version 1", L.T("Opslaan"));
         check("Woord met een andere betekenis", L.T("Verwijderen") == "Delete" && L.T("Verwijderen", "programma") == "Uninstall", "");
         string missing = "bestaat niet";
@@ -85,7 +94,7 @@ internal static class LanguageSelfTest
             PreviewRenderer.Pump(300);
             var first = app.OpenSettingsWindow!;
             first.ShowTab(2);
-            foreach (var (index, code, title) in new[] { (2, "en", "Settings"), (3, "de", "Einstellungen"), (4, "fr", "Param\u00E8tres"), (5, "es", "Configuraci\u00F3n"), (1, "nl", "Instellingen") })
+            foreach (var (index, code, title) in new[] { (2, "en", "Settings"), (3, "en-US", "Settings"), (4, "de", "Einstellungen"), (5, "fr", "Param\u00E8tres"), (6, "es", "Configuraci\u00F3n"), (1, "nl", "Instellingen") })
             {
                 var before = app.OpenSettingsWindow!;
                 var place = (before.Left, before.Top);

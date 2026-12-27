@@ -49,7 +49,10 @@ internal sealed class UpdateWindow : Window
             foreach (var n in info.Notes)
                 card.Children.Add(new TextBlock { Text = "•  " + n, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 2) });
         }
-        card.Children.Add(Ui.Help(L.T("Bij bijwerken sluit het programma even en start de nieuwe versie vanzelf. Je instellingen en commands blijven bewaard.")));
+        var what = Ui.Help(L.T("Bij bijwerken sluit het programma even en start de nieuwe versie vanzelf. Je instellingen en commands blijven bewaard."));
+        what.Foreground = Ui.Accent; // moet opvallen: het programma sluit even
+        what.Margin = new Thickness(0, 8, 0, 0);
+        card.Children.Add(what);
         body.Children.Add(Ui.Card(card, new Thickness(0)));
 
         _skip = new CheckBox { Content = L.F($"Niet meer vragen voor versie {version}"), Margin = new Thickness(2, 12, 0, 4), IsChecked = Updater.IsSkipped(info) };

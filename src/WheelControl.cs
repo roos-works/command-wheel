@@ -405,13 +405,13 @@ internal sealed class WheelControl : FrameworkElement
                 if (it.Enter ?? _pressEnterDefault)
                     lines.Add(Text(L.T("⏎ voert direct uit"), _family, _s.FontSize * 0.78, t.SubText, FontWeights.Normal, w));
             }
-            else if (it.IsWebsite || it.IsProgram)
+            else if (it.IsOpener)
             {
                 if (_s.ShowCommandPreview)
                     lines.Add(Text(FillIn.Show(it.ActionText), MonoFamily, _s.FontSize * 0.82, t.SubText, FontWeights.Normal, w, Query == null ? 3 : 1));
                 else if (!string.IsNullOrWhiteSpace(it.Description))
                     lines.Add(Text(it.Description!, _family, _s.FontSize * 0.85, t.SubText, FontWeights.Normal, w, 2));
-                string? how = it.IsProgram ? (it.Admin == true ? L.T("start als administrator") : null)
+                string? how = it.IsRdp ? (it.Rdp?.AdminSession == true && !it.IsRdpFile ? L.T("beheersessie") : null) : it.IsProgram ? (it.Admin == true ? L.T("start als administrator") : null)
                     : it.Browser == null && it.Private != true ? null : L.F($"in {it.Browser ?? L.T("standaardbrowser")}{(it.Private == true ? L.T(", privé") : "")}");
                 if (how != null) lines.Add(Text(how, _family, _s.FontSize * 0.78, t.SubText, FontWeights.Normal, w, 2));
             }

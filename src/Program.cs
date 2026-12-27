@@ -45,6 +45,7 @@ internal static class Program
         if (args.Length >= 2 && args[0] == "--selftest-wt") return TerminalSelfTest.RunWindowsTerminal(args[1]);
 
         if (args.Length >= 2 && args[0] == "--selftest-wheel") return WheelSelfTest.Run(args[1]);
+        if (args.Length >= 2 && args[0] == "--selftest-rdp") return RdpSelfTest.Run(args[1]);
         if (args.Length >= 2 && args[0] == "--selftest-window") return WindowSelfTest.Run(args[1]);
 
         if (args.Length >= 2 && args[0] == "--selftest-update")

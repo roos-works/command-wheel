@@ -1,20 +1,24 @@
 ROOS WORKS COMMAND WHEEL
 ========================
-Versie : 1.19.1
+Versie : 1.20.0
 Datum  : 27-12-2026
 
 Radiaal selectiewiel (zoals een wapenwiel in games) dat op de achtergrond draait.
 Druk op de sneltoets, kies een command met de muis en het wordt getypt in het
-laatst actieve venster, of op een plek die je aanklikt. Een knop kan ook een website openen
-of een programma starten.
+laatst actieve venster, of op een plek die je aanklikt. Een knop kan ook een website openen,
+een programma starten of via RDP met een server verbinden.
 
 
-WIJZIGINGEN IN DEZE VERSIE (1.19.1, Windows)
+WIJZIGINGEN IN DEZE VERSIE (1.20.0, Windows)
 --------------------------------------------
-- "What's new?" en de punten in een updatemelding staan in de taal van de app.
+- RDP-knoppen, met extra opties via een .rdp-bestand.
+- Servers importeren uit een CSV-bestand.
+- Brits en Amerikaans Engels.
+- Blauwe uitleg in de updatemelding.
 
 VERSIEGESCHIEDENIS
 ------------------
+1.20.0 27-12-2026 RDP-knoppen, servers uit CSV, Brits en Amerikaans Engels.
 1.19.1 27-12-2026 "What's new?" en updatemelding in de taal van de app.
 1.19.0 27-12-2026 Duits, Frans en Spaans; vlaggen in de taalkeuze; licentie GPL 3.0.
 1.18.4 27-12-2026 Taal Urkers vervallen.
@@ -40,6 +44,18 @@ IMPORTEREN EN EXPORTEREN
 Exporteren schrijft je hele set commands (met mappen, plekken en sneltoetsen) naar een
 .json-bestand. Importeren vervangt de set in de editor; pas na Opslaan wordt hij gebruikt.
 Instellingen zoals stijl en wielsneltoets zitten er niet in.
+RDP-knoppen gaan volledig mee: servernaam, opties, gateway en ingevulde gebruikersnaam. Van een
+bestaand .rdp-bestand gaat alleen de verwijzing mee. Wachtwoorden bewaart de app nooit.
+Versies tot en met 1.19.1 kennen RDP-knoppen niet en typen dan alleen de servernaam.
+
+
+RDP-SERVERS UIT EEN CSV-BESTAND
+-------------------------------
+"RDP uit CSV…" in de command-editor voegt een nieuwe map toe; bestaande knoppen blijven staan.
+Kolommen: Name;Host;Port;Folder;Gateway;Username;Admin;Description. Alleen Host (of Name) is verplicht.
+Scheidingsteken: puntkomma, komma of tab. Een export van Get-ADComputer werkt ook:
+  Get-ADComputer -Filter "OperatingSystem -like '*Server*'" | Export-Csv servers.csv -NoTypeInformation
+Servers die al een knop hebben worden overgeslagen. Lange lijsten worden over submappen verdeeld.
 
 
 BESTANDEN
@@ -51,7 +67,7 @@ app\Roos Works Command Wheel.exe  Het gebouwde programma (niet in Git).
 README.md                         Voorpagina op GitHub, met de downloadlink.
 updates\                          Wat de app ophaalt: version.json en de nieuwste exe.
 
-src\RoosWorksCommandWheel.csproj        Projectbestand (.NET 8, WPF), versie 1.19.1, single-file.
+src\RoosWorksCommandWheel.csproj        Projectbestand (.NET 8, WPF), versie 1.20.0, single-file.
 src\app.manifest                  DPI-instellingen en uitvoerniveau.
 src\wheel.ico                     Programma-icoon.
 src\Program.cs                    Startpunt.
@@ -72,6 +88,9 @@ src\FillIn.cs                     Invulvelden {vraag:Naam} en het venster dat de
 src\Browsers.cs                   Geïnstalleerde browsers en het openen van een website.
 src\Programs.cs                   Geïnstalleerde programma's, hun iconen en het starten ervan.
 src\ProgramPicker.cs              Keuzelijst met zoekveld voor programma's in de command-editor.
+src\Rdp.cs                        RDP-opties, parameters voor mstsc en het tijdelijke .rdp-bestand.
+src\RdpCsv.cs                     Servers uit een CSV-bestand lezen en het venster daarvoor.
+src\RdpSelfTest.cs                Ontwikkelhulp: "--selftest-rdp <bestand>".
 src\LastUsed.cs                   Laatst gebruikte command en de plek daarvan in het wiel.
 src\FontList.cs                   Lettertypes die gewone letters tonen, voor de keuzelijst.
 src\Backups.cs                    Back-ups van de commands en het venster om er een terug te zetten.

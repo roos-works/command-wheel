@@ -1,5 +1,20 @@
 # Novedades
 
+## 1.20 (27-12-2026)
+
+**Nuevo**
+
+- **Botones RDP**: conéctate a un servidor desde la rueda con Escritorio remoto. Con puerto, pantalla, sesión de administración, puerta de enlace RD y Restricted Admin o Remote Credential Guard.
+- En la pestaña **Extra** de un botón RDP: nombre de usuario, uso compartido y sonido, o un archivo .rdp existente. Windows muestra cada vez una advertencia.
+- **RDP desde CSV…** en el editor de comandos crea de una vez botones para una lista de servidores, en carpetas.
+- El inglés se divide ahora en inglés **británico** y **estadounidense**.
+
+**Cambiado**
+
+- Al importar ves a qué servidores puede conectarse un conjunto.
+- La explicación al final del aviso de actualización es azul y destaca más.
+- Las fechas de «Novedades» siguen el idioma de la aplicación.
+
 ## 1.19.1 (27-12-2026)
 
 **Corregido**

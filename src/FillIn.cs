@@ -48,7 +48,7 @@ internal sealed class FillInWindow : Window
     public FillInWindow(CommandItem item)
     {
         _command = item.FillText!;
-        _prefix = item.IsProgram ? Programs.ShortName(item.Command) + " " : "";
+        _prefix = item.IsRdp ? "RDP: " : item.IsProgram ? Programs.ShortName(item.Command) + " " : "";
         _encode = item.IsWebsite ? Browsers.Encode : null;
         Ui.StyleWindow(this);
         Title = "Roos Works Command Wheel";

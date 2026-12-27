@@ -1,5 +1,20 @@
 # Nouveautés
 
+## 1.20 (27-12-2026)
+
+**Nouveau**
+
+- **Boutons RDP** : connectez-vous à un serveur depuis la roue via le Bureau à distance. Avec port, affichage, session d'administration, passerelle RD et Restricted Admin ou Remote Credential Guard.
+- Dans l'onglet **Options** d'un bouton RDP : nom d'utilisateur, partage et son, ou un fichier .rdp existant. Windows affiche alors chaque fois un avertissement.
+- **RDP depuis CSV…** dans l'éditeur de commandes crée en une fois des boutons pour une liste de serveurs, dans des dossiers.
+- L'anglais est maintenant séparé en anglais **britannique** et **américain**.
+
+**Modifié**
+
+- Lors de l'importation, vous voyez à quels serveurs un jeu peut se connecter.
+- L'explication en bas du message de mise à jour est bleue et se remarque mieux.
+- Les dates dans « Nouveautés » suivent la langue de l'application.
+
 ## 1.19.1 (27-12-2026)
 
 **Corrigé**
