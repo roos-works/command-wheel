@@ -73,14 +73,9 @@ internal sealed class CommandEditorWindow : Window
         backups.ToolTip = L.T("Een eerder opgeslagen set terugzetten");
         backups.Margin = new Thickness(0, 0, 8, 0);
         backups.Click += (_, _) => RestoreBackup();
-        var servers = Ui.Btn(L.T("RDP uit CSV…"), "", CommandItem.RdpIcon);
-        servers.ToolTip = L.T("Knoppen toevoegen voor alle servers in een CSV-bestand");
-        servers.Margin = new Thickness(8, 0, 0, 0);
-        servers.Click += (_, _) => ImportServers();
         transfer.Children.Add(backups);
         transfer.Children.Add(import);
         transfer.Children.Add(export);
-        transfer.Children.Add(servers);
         root.Children.Add(transfer);
 
         var body = new Grid { Margin = new Thickness(24, 0, 24, 0) };
@@ -102,7 +97,7 @@ internal sealed class CommandEditorWindow : Window
         {
             bool narrow = e.NewSize.Width < 1080;
             previewCard.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
-            header.Children[1].Visibility = e.NewSize.Width < 1400 ? Visibility.Collapsed : Visibility.Visible; // anders loopt hij door de knoppen
+            header.Children[1].Visibility = e.NewSize.Width < 1300 ? Visibility.Collapsed : Visibility.Visible; // anders loopt hij door de knoppen
             body.ColumnDefinitions[2].Width = narrow ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
         };
 
@@ -132,8 +127,8 @@ internal sealed class CommandEditorWindow : Window
         foreach (var it in App.AllItems(_root).Where(i => i.IsProgram && string.IsNullOrWhiteSpace(i.Icon))) RefreshHeader(it);
     }
 
-    /// <summary>De soorten knoppen die je kunt toevoegen.</summary>
-    static (string Text, string Icon, string Tip, string About, Func<CommandItem> Create)[] Kinds => new (string, string, string, string, Func<CommandItem>)[]
+    /// <summary>De soorten knoppen die je kunt toevoegen. Zonder Create: servers uit een CSV-bestand, die komen samen in een map.</summary>
+    static (string Text, string Icon, string Tip, string About, Func<CommandItem>? Create)[] Kinds => new (string, string, string, string, Func<CommandItem>?)[]
     {
         (L.T("Command"), "＋", L.T("Nieuw command toevoegen"), L.T("Tekst plakken of typen in een venster"), NewCommand),
         (L.T("Map"), "📁", L.T("Nieuwe map (submenu) toevoegen"), L.T("Submenu met eigen knoppen"), NewFolder),
@@ -141,6 +136,7 @@ internal sealed class CommandEditorWindow : Window
         (L.T("Website"), "🌐", L.T("Knop die een website opent in een browser naar keuze"), L.T("Opent een adres in een browser naar keuze"), NewWebsite),
         (L.T("Programma"), "🚀", L.T("Knop die een geïnstalleerd programma start"), L.T("Start een geïnstalleerd programma"), NewProgram),
         ("RDP", CommandItem.RdpIcon, L.T("Knop die verbinding maakt met een server via Extern bureaublad"), L.T("Verbindt met een server via Extern bureaublad"), NewRdp),
+        (L.T("RDP uit CSV…"), "📥", L.T("Knoppen toevoegen voor alle servers in een CSV-bestand"), L.T("Maakt een map met knoppen voor een lijst servers"), null),
     };
 
     /// <summary>Grote knop met icoon, naam en korte uitleg, voor een lege plek.</summary>
@@ -844,7 +840,7 @@ internal sealed class CommandEditorWindow : Window
             foreach (var (text, icon, _, about, create) in Kinds)
             {
                 var b = Tile(text, icon, about, primary: text == L.T("Command"));
-                b.Click += (_, _) => AddItem(create(), slot.Ring, slot.Index);
+                b.Click += (_, _) => { if (create == null) ImportServers(slot.Ring, slot.Index); else AddItem(create(), slot.Ring, slot.Index); };
                 opts.Children.Add(b);
             }
             ep.Children.Add(opts);
@@ -1315,17 +1311,17 @@ internal sealed class CommandEditorWindow : Window
     }
 
     /// <summary>Servers uit een CSV-bestand: komen als nieuwe map op de gekozen plek, naast wat er al is.</summary>
-    void ImportServers()
+    void ImportServers(List<CommandItem> ring, int? index = null)
     {
         var w = new RdpCsvWindow(App.AllItems(_root), Slots) { Owner = this };
         w.ShowDialog();
-        if (w.Folder is { } folder) AddServers(folder);
+        if (w.Folder is { } folder) AddServers(folder, ring, index);
     }
 
-    void AddServers(CommandItem folder)
+    void AddServers(CommandItem folder, List<CommandItem> ring, int? index = null)
     {
         int count = CountAll(_root);
-        AddItem(folder);
+        AddItem(folder, ring, index);
         if (CountAll(_root) == count) return; // geen plek; dat is al gemeld
         _expanded.Add(folder);
         if (_nodes.TryGetValue(folder, out var node)) node.IsExpanded = true;
@@ -1445,7 +1441,7 @@ internal sealed class CommandEditorWindow : Window
                 var b = Ui.Btn(text == L.T("Map") ? L.T("Submap") : text, "", icon);
                 b.ToolTip = tip;
                 b.Margin = new Thickness(0, 0, 8, 8);
-                b.Click += (_, _) => AddItem(create(), it.Items);
+                b.Click += (_, _) => { if (create == null) ImportServers(it.Items!); else AddItem(create(), it.Items); };
                 actions.Children.Add(b);
             }
             p.Children.Add(Ui.Row(L.T("Inhoud"), actions, L.F($"Deze map bevat {Ring.Count(it.Items!)} van de {Slots} knoppen."), labelWidth: 120));
@@ -2180,6 +2176,8 @@ internal sealed class CommandEditorWindow : Window
         string csv = Path.Combine(outDir, "servers-test.csv");
         File.WriteAllText(csv, "Name;Host;Folder;Username\r\nDC;srv-dc01;;\r\nA;srv-a;Contoso;CONTOSO\\jan\r\nB;srv-b;Contoso;\r\nFout;srv b;;\r\n");
         RebuildTree(null, new EmptySlot(_root, 5));
+        Expect(All<Button>((DependencyObject)_detailHost.Content).Any(b => System.Windows.Automation.AutomationProperties.GetName(b) == "RDP uit CSV…"), "CSV staat bij de keuzes voor een lege plek");
+        PreviewRenderer.SaveWindow(this, Shot("editor-rdp-lege-plek"));
         var w = new RdpCsvWindow(App.AllItems(_root), Slots) { Owner = this };
         PreviewRenderer.ShowOffscreen(w);
         PreviewRenderer.SaveWindow(w, Shot("rdp-csv-leeg"));
@@ -2188,7 +2186,7 @@ internal sealed class CommandEditorWindow : Window
         Expect(w.Add.IsEnabled, "toevoegen moet kunnen");
         w.Add.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
         before = Json();
-        AddServers(w.Folder!);
+        AddServers(w.Folder!, _root, 5);
         Expect(_root[5].Items is { Count: 1 } added && added[0].Label == "Contoso" && added[0].Items!.Count == 2 && added[0].Items![0].Rdp == null, "map met de nieuwe servers op de gekozen plek");
         PreviewRenderer.SaveWindow(this, Shot("editor-rdp-csv"));
         Undo();

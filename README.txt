@@ -51,7 +51,8 @@ Versies tot en met 1.19.1 kennen RDP-knoppen niet en typen dan alleen de servern
 
 RDP-SERVERS UIT EEN CSV-BESTAND
 -------------------------------
-"RDP uit CSV…" in de command-editor voegt een nieuwe map toe; bestaande knoppen blijven staan.
+Klik in de command-editor op een lege plek (of kies een map) en dan "RDP uit CSV…". Er komt een
+nieuwe map bij; bestaande knoppen blijven staan.
 Kolommen: Name;Host;Port;Folder;Gateway;Username;Admin;Description. Alleen Host (of Name) is verplicht.
 Scheidingsteken: puntkomma, komma of tab. Een export van Get-ADComputer werkt ook:
   Get-ADComputer -Filter "OperatingSystem -like '*Server*'" | Export-Csv servers.csv -NoTypeInformation

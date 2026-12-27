@@ -769,5 +769,6 @@
   "  ·  {0} staan er al in": "  ·  {0} bereits vorhanden",
   "Mappen, commands, websites, programma's, servers en klembordknoppen toevoegen, wijzigen en ordenen.": "Ordner, Befehle, Websites, Programme, Server und Zwischenablage-Schaltflächen hinzufügen, ändern und ordnen.",
   "Uit = rechtsklik gaat terug of sluit het wiel. Op mappen, lege vakken, websites, RDP- en klembordknoppen blijft dat altijd zo. Een programma start met rechtsklik als administrator.": "Aus = Rechtsklick geht zurück oder schließt das Rad. Bei Ordnern, leeren Plätzen, Websites, RDP- und Zwischenablage-Schaltflächen ist das immer so. Ein Programm startet per Rechtsklick als Administrator.",
-  "beheersessie": "Verwaltungssitzung"
+  "beheersessie": "Verwaltungssitzung",
+  "Maakt een map met knoppen voor een lijst servers": "Erstellt einen Ordner mit Schaltflächen für eine Serverliste"
 }

@@ -769,5 +769,6 @@
   "  ·  {0} staan er al in": "  ·  {0} already present",
   "Mappen, commands, websites, programma's, servers en klembordknoppen toevoegen, wijzigen en ordenen.": "Add, change and arrange folders, commands, websites, programs, servers and clipboard buttons.",
   "Uit = rechtsklik gaat terug of sluit het wiel. Op mappen, lege vakken, websites, RDP- en klembordknoppen blijft dat altijd zo. Een programma start met rechtsklik als administrator.": "Off = right-click goes back or closes the wheel. On folders, empty slots, websites, RDP and clipboard buttons it always does. Right-clicking a program starts it as administrator.",
-  "beheersessie": "admin session"
+  "beheersessie": "admin session",
+  "Maakt een map met knoppen voor een lijst servers": "Creates a folder with buttons for a list of servers"
 }

@@ -769,5 +769,6 @@
   "  ·  {0} staan er al in": "  ·  {0} déjà présents",
   "Mappen, commands, websites, programma's, servers en klembordknoppen toevoegen, wijzigen en ordenen.": "Ajouter, modifier et organiser dossiers, commandes, sites web, programmes, serveurs et boutons de presse-papiers.",
   "Uit = rechtsklik gaat terug of sluit het wiel. Op mappen, lege vakken, websites, RDP- en klembordknoppen blijft dat altijd zo. Een programma start met rechtsklik als administrator.": "Désactivé = le clic droit revient en arrière ou ferme la roue. C'est toujours le cas pour les dossiers, emplacements vides, sites web, boutons RDP et presse-papiers. Un programme démarre en administrateur avec le clic droit.",
-  "beheersessie": "session d'administration"
+  "beheersessie": "session d'administration",
+  "Maakt een map met knoppen voor een lijst servers": "Crée un dossier de boutons pour une liste de serveurs"
 }
