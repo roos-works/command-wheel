@@ -106,6 +106,20 @@ internal static class LanguageSelfTest
                 check($"{code}: menu in het systeemvak", app.TrayMenuText == title + "\u2026", app.TrayMenuText);
                 check($"{code}: bewaard", ConfigStore.LoadSettings(out _).Language == code, "");
             }
+
+            // Plek toevoegen in de command-editor: pas bij Opslaan in de instellingen, ook als die open staan.
+            app.EditCommands();
+            var editor = app.OpenEditorWindow!;
+            int slots = app.Settings.SlotCount;
+            editor.TestGrow();
+            check("Plek toevoegen: nog niets bewaard", app.Settings.SlotCount == slots && ConfigStore.LoadSettings(out _).SlotCount == slots, "");
+            check("Plek toevoegen: opslaan lukt", editor.TestSave(), "");
+            check("Plek toevoegen: bewaard", app.Settings.SlotCount == slots + 1 && ConfigStore.LoadSettings(out _).SlotCount == slots + 1, $"{app.Settings.SlotCount}");
+            check("Plek toevoegen: rest van de instellingen blijft", ConfigStore.LoadSettings(out _) is { Hotkey: "Ctrl+Alt+Shift+F22", Language: "nl" }, "");
+            check("Plek toevoegen: open instellingen nemen het over", app.OpenSettingsWindow!.TestState.EndsWith("wijzigingen False"), app.OpenSettingsWindow.TestState);
+            var text = System.Linq.Enumerable.Last(ConfigStore.LoadCommands());
+            check("Standaardtekst met opmaak bewaard en teruggelezen", text.IsText && text.Rich?.Count == 2 && text.Command == "Beste {vraag:Naam},\n- punt", text.Command ?? "");
+            editor.Close();
             app.OpenSettingsWindow!.Close();
             PreviewRenderer.Pump(100);
             check("Venster gesloten", app.OpenSettingsWindow == null, "");

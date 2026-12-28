@@ -1,5 +1,16 @@
 # What's new?
 
+## 1.21 (28-12-2026)
+
+**Nieuw**
+
+- **Standaardtekst**: een nieuwe soort knop voor vaste antwoorden, met een groot tekstvak, vet, cursief, onderstrepen, lijsten en invulvelden.
+- Is het wiel vol, dan geeft **＋ Plek toevoegen** in de command-editor er een plek bij, tot 16. Dat geldt ook voor alle mappen.
+
+**Gewijzigd**
+
+- Bij de RDP-optie /admin staat nu ook de oude naam /console.
+
 ## 1.20 (27-12-2026)
 
 **Nieuw**

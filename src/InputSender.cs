@@ -30,12 +30,13 @@ internal static class InputSender
     /// <summary>Is er een typactie bezig? (Dan geen tweede starten: de teksten zouden door elkaar lopen.)</summary>
     public static bool IsBusy { get; private set; }
 
+    /// <param name="data">Standaardtekst: wat er op het klembord komt, met opmaak. Alleen gebruikt bij de methode Klembord.</param>
     /// <summary>Typt/plakt de tekst. Geeft false terug als de gebruiker het typen met de annuleer-sneltoets heeft gestopt.</summary>
     public static async Task<bool> SendAsync(IntPtr target, string command, bool enter, PasteMethod method,
-        bool interpretCursor, TypingSpeed speed, Hotkey cancel)
+        bool interpretCursor, TypingSpeed speed, Hotkey cancel, System.Windows.DataObject? data = null)
     {
         IsBusy = true;
-        try { return await SendCoreAsync(target, command, enter, method, interpretCursor, speed, cancel); }
+        try { return await SendCoreAsync(target, command, enter, method, interpretCursor, speed, cancel, data); }
         finally { IsBusy = false; }
     }
 
@@ -43,7 +44,7 @@ internal static class InputSender
     const int TypeChunk = 200;
 
     static async Task<bool> SendCoreAsync(IntPtr target, string command, bool enter, PasteMethod method,
-        bool interpretCursor, TypingSpeed speed, Hotkey cancel)
+        bool interpretCursor, TypingSpeed speed, Hotkey cancel, System.Windows.DataObject? data)
     {
         string text = command.Replace("\r\n", "\n").Replace("\r", "\n");
         int cursorBack = 0;
@@ -75,7 +76,7 @@ internal static class InputSender
             return completed;
         }
 
-        if (method == PasteMethod.Clipboard) await PasteViaClipboardAsync(text);
+        if (method == PasteMethod.Clipboard) await PasteViaClipboardAsync(text, data);
         else if (text.Length <= TypeChunk) Send(TypeInputs(text));
         else
         {
@@ -173,13 +174,15 @@ internal static class InputSender
         return inputs;
     }
 
-    static async Task PasteViaClipboardAsync(string text)
+    static async Task PasteViaClipboardAsync(string text, System.Windows.DataObject? data)
     {
         string? previous = null;
         try { if (System.Windows.Clipboard.ContainsText()) previous = System.Windows.Clipboard.GetText(); } catch { }
 
-        if (!await TrySetClipboardAsync(text))
+        if (!await TrySetClipboardAsync(data ?? (object)text))
         {
+            // Een standaardtekst nooit ongevraagd typen: elke nieuwe regel is dan een Enter, en die verstuurt in een chat het bericht.
+            if (data != null) throw new InvalidOperationException(L.T("Het klembord is in gebruik door een ander programma. Probeer het opnieuw."));
             Send(TypeInputs(text)); // klembord bezet: dan maar typen
             return;
         }
@@ -191,15 +194,15 @@ internal static class InputSender
         };
         Send(inputs);
 
-        await Task.Delay(400);
+        await Task.Delay(data != null ? 1000 : 400); // Outlook en Word halen de tekst soms pas later op
         if (previous != null) await TrySetClipboardAsync(previous);
     }
 
-    static async Task<bool> TrySetClipboardAsync(string text)
+    static async Task<bool> TrySetClipboardAsync(object data)
     {
         for (int i = 0; i < 10; i++)
         {
-            try { System.Windows.Clipboard.SetDataObject(text, true); return true; }
+            try { System.Windows.Clipboard.SetDataObject(data, true); return true; }
             catch (COMException) { await Task.Delay(30); }
         }
         return false;

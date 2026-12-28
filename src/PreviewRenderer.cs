@@ -54,6 +54,7 @@ internal static class PreviewRenderer
         editor.TestUndo(outDir);
         editor.TestOpeners(outDir);
         editor.TestRdp(outDir);
+        editor.TestText(outDir);
         editor.SelectForPreview(1, 2);
         SaveWindow(editor, Path.Combine(outDir, "venster-editor.png"));
         editor.SelectForPreview(1, -1);
@@ -95,6 +96,13 @@ internal static class PreviewRenderer
         ask2.Boxes[0].Box.Text = "srv-dc01";
         SaveWindow(ask2, Path.Combine(outDir, "invulvelden-programma.png"));
         ask2.Close();
+        var text = new CommandItem { Label = "Antwoord", Icon = CommandItem.TextIcon, Action = CommandItem.TextAction, Command = "Beste {vraag:Naam},\n\nJe melding is opgelost.\n\nMet vriendelijke groet" };
+        var ask3 = new FillInWindow(text);
+        ShowOffscreen(ask3);
+        ask3.Boxes[0].Box.Text = "Jan";
+        SaveWindow(ask3, Path.Combine(outDir, "invulvelden-tekst.png"));
+        ask3.Close();
+        Render(new AppSettings(), Themes.Get("Modern"), new[] { text }, 0, Path.Combine(outDir, "wiel-standaardtekst.png"));
         var install = new SetupWindow(SetupMode.Install, app);
         ShowOffscreen(install);
         SaveWindow(install, Path.Combine(outDir, "setup-installeren.png"));
@@ -160,6 +168,8 @@ internal static class PreviewRenderer
         Expect(!app.AskConfirm(new CommandItem { Label = "Extern bureaublad", Command = @"%windir%\system32\mstsc.exe", Arguments = "/v:srv-dc01", Action = CommandItem.ProgramAction, Confirm = true }, true), "Kruisje mag een riskant programma nooit starten");
         shot = "melding-riskant-website.png";
         Expect(!app.AskConfirm(new CommandItem { Label = "Portal", Command = "https://portal.azure.com", Action = CommandItem.WebsiteAction, Browser = "Microsoft Edge", Private = true, Confirm = true }, false), "Kruisje mag een website nooit openen");
+        shot = "melding-riskant-tekst.png";
+        Expect(!app.AskConfirm(new CommandItem { Label = "Antwoord", Command = "Beste Jan,\n\nJe melding is opgelost.", Action = CommandItem.TextAction, Confirm = true }, false), "Kruisje mag een tekst nooit plakken");
         shot = "melding-importeren.png";
         Dialog.Confirm(editor, "Set importeren?", "Je huidige set wordt vervangen door 'set.json' (12 onderdelen).\n\nJe huidige set blijft in gebruik tot je op Opslaan klikt." +
             CommandEditorWindow.ProgramsIn(new() { new CommandItem { Label = "Extern bureaublad", Command = @"%windir%\system32\mstsc.exe", Arguments = "/v:{vraag:Server}", Action = CommandItem.ProgramAction }, new CommandItem { Label = "Services", Command = @"%windir%\system32\services.msc", Admin = true, Action = CommandItem.ProgramAction } }), "Vervangen");
@@ -227,6 +237,7 @@ internal static class PreviewRenderer
         shot = "vraag-riskant"; app.AskConfirm(new CommandItem { Label = "Server", Command = "Restart-Computer -Force", Enter = true, Confirm = true }, false);
         shot = "vraag-programma"; app.AskConfirm(new CommandItem { Label = "RDP", Command = @"%windir%\system32\mstsc.exe", Action = CommandItem.ProgramAction, Confirm = true }, true);
         shot = "vraag-rdp"; app.AskConfirm(new CommandItem { Label = "DC", Command = "srv-dc01", Action = CommandItem.RdpAction, Confirm = true }, false);
+        shot = "vraag-tekst"; app.AskConfirm(new CommandItem { Label = "Abc", Command = "Abc", Enter = true, Action = CommandItem.TextAction, Confirm = true }, false);
         shot = "vraag-website"; app.AskConfirm(new CommandItem { Label = "Portal", Command = "https://portal.azure.com", Action = CommandItem.WebsiteAction, Private = true, Confirm = true }, false);
         Dialog.TestHook = null;
         return 0;

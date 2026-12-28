@@ -277,7 +277,7 @@ internal sealed class GuideWindow : Window
             (L.T("Iconen"), L.T("Tandwiel: instellingen. Moersleutel: commands bewerken."))),
 
         new(L.T("Commands bewerken"), L.T("Te openen met de moersleutel in het wiel, vanuit Instellingen of via het systeemvak-icoon."), Kind.List, () => Screenshot("indeling"),
-            (L.T("Indeling"), L.T("Klik op een lege plek en kies: command, map, klembord, website, programma of RDP. Elke knop heeft een vaste plek in het wiel.")),
+            (L.T("Indeling"), L.T("Klik op een lege plek en kies wat er komt, zoals een command, tekst, website of RDP. Is het wiel vol, dan geeft ＋ een plek erbij.")),
             (L.T("Per command"), L.T("Eigen sneltoets, plakmethode, plakplek, Enter en administratorrechten. Die gaan voor op de algemene instelling.")),
             (L.T("Riskant Command"), L.T("Vraagt eerst om bevestiging, ook bij rechtsklik en via een sneltoets.")),
             (L.T("Ongedaan maken"), L.T("Ctrl+Z, ook na verwijderen of importeren. Ctrl+Y: opnieuw.")),
@@ -298,6 +298,14 @@ internal sealed class GuideWindow : Window
             (L.T("Als administrator"), L.T("Vast in te stellen met het vinkje, of voor één keer met rechtsklik. Windows vraagt elke keer om toestemming.")),
             (L.T("Invulvelden"), L.T("Werken in het adres en in de parameters, bijvoorbeeld /v:{vraag:Server} bij Extern bureaublad.")),
             (L.T("Delen met een collega"), L.T("Bij importeren zie je welke programma's een set kan starten. Wat op die pc ontbreekt, wordt gemeld."))),
+
+        new(L.T("Standaardteksten"), L.T("Voor vaste antwoorden in e-mail, tickets en chat. Klik in de command-editor op een lege plek en kies Standaardtekst."), Kind.List, null,
+            (L.T("Opmaak"), L.T("Vet, cursief, onderstrepen en lijsten. Tekst uit Word of Outlook neemt die opmaak mee.")),
+            (L.T("Invulvelden"), L.T("Beste {vraag:Naam} vraagt eerst om de naam. Dat werkt ook midden in opgemaakte tekst.")),
+            (L.T("Plakken"), L.T("Gaat via het klembord. Een programma dat geen opmaak kent, krijgt gewone tekst.")),
+            (L.T("Lettertype"), L.T("Lettertype en kleur volgen het programma waarin je plakt.")),
+            ("Enter", L.T("Komt er nooit vanzelf achteraan, ook niet als dat voor commands wel zo is ingesteld. Per tekst aan te zetten.")),
+            (L.T("Typen"), L.T("Voor vensters die plakken weigeren. Zonder opmaak, en elke nieuwe regel is een Enter."))),
 
         new(L.T("RDP-verbindingen"), L.T("Een knop RDP verbindt met een server via Extern bureaublad van Windows. Klik in de command-editor op een lege plek en kies RDP."), Kind.List, null,
             (L.T("Server"), L.T("Naam of IP-adres, eventueel met poort. Met {vraag:Server} werkt één knop voor elke server.")),
@@ -320,14 +328,14 @@ internal sealed class GuideWindow : Window
             (L.T("Als administrator"), L.T("Voor alles of per command. Windows vraagt elke keer om toestemming.")),
             (L.T("Typen in een administratorvenster"), L.T("Windows blokkeert typen vanuit een gewoon programma. Kies in het menu van het systeemvak-icoon " +
                 "'Opnieuw starten als administrator', of gebruik rechtsklik.")),
-            (L.T("Uitzetten"), L.T("Rechtsklik gaat dan terug of sluit het wiel. Op mappen, websites, RDP- en klembordknoppen is dat altijd zo."))),
+            (L.T("Uitzetten"), L.T("Rechtsklik gaat dan terug of sluit het wiel. Op mappen, websites, RDP-, tekst- en klembordknoppen is dat altijd zo."))),
 
         new(L.T("Uiterlijk en gedrag"), L.T("Het voorbeeld in Instellingen laat elke wijziging meteen zien."), Kind.List, () => Wheel(neon: true),
             (L.T("Stijl"), L.F($"{Themes.All.Count()} stijlen; Neon heeft {NeonColors.All.Count()} kleuren. Ook lettertype, grootte en dekking zijn in te stellen.")),
             (L.T("Klikken of vasthouden"), L.T("Bij Vasthouden houd je de sneltoets ingedrukt en kies je door los te laten.")),
             (L.T("Scherm"), L.T("Openen bij de muis, op het primaire scherm of op een vast scherm. Ontbreekt dat scherm, dan het primaire.")),
             (L.T("Laatst gebruikt"), L.T("Zet je laatst gebruikte command op plek 1. Staat standaard uit; aan te zetten bij Instellingen › Wiel.")),
-            (L.T("Knoppen per ring"), L.F($"{AppSettings.MinSlots} tot {AppSettings.MaxSlots}, voor de hoofdring en elke map. Het wiel groeit zo nodig mee.")),
+            (L.T("Knoppen per ring"), L.F($"{AppSettings.MinSlots} tot {AppSettings.MaxSlots}, voor de hoofdring en elke map. Ook met ＋ in de command-editor. Het wiel groeit zo nodig mee.")),
             (L.T("Thema"), L.T("Vensters in licht, donker of volgens Windows."))),
 
         new(L.T("Beheer"), L.T("Installatie per gebruiker, zonder administratorrechten."), Kind.List, null,

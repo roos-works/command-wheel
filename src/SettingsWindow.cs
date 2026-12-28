@@ -418,7 +418,7 @@ internal sealed class SettingsWindow : Window
         _rcOn = new CheckBox { Content = L.T("Openen in een nieuw PowerShell-venster") };
         _rcOn.Click += (_, _) => { _w.RightClickTerminal = _rcOn.IsChecked == true; UpdateRightClick(); RefreshPreview(); };
         right.Children.Add(Ui.Row(L.T("Rechtsklik"), _rcOn,
-            L.T("Uit = rechtsklik gaat terug of sluit het wiel. Op mappen, lege vakken, websites, RDP- en klembordknoppen blijft dat altijd zo. Een programma start met rechtsklik als administrator.")));
+            L.T("Uit = rechtsklik gaat terug of sluit het wiel. Op mappen, lege vakken, websites, RDP-, tekst- en klembordknoppen blijft dat altijd zo. Een programma start met rechtsklik als administrator.")));
         _rcAdmin = new CheckBox { Content = L.T("Openen als administrator") };
         _rcAdmin.Click += (_, _) => _w.RightClickAdmin = _rcAdmin.IsChecked == true;
         right.Children.Add(Ui.Row(L.T("Rechten"), _rcAdmin,
@@ -882,6 +882,18 @@ internal sealed class SettingsWindow : Window
         PreviewRenderer.SaveWindow(this, System.IO.Path.Combine(outDir, "laatst-gebruikt.png"));
         Toggle(false);
         Expect(!HasUnsavedChanges() && !_preview.Items[0].IsLastUsed, "Weer uitzetten moet alles terugzetten");
+    }
+
+    /// <summary>De command-editor heeft het aantal knoppen opgeslagen. Neem dat over, tenzij hier al iets anders gekozen is.</summary>
+    internal void OnSlotCountSaved(int before, int now)
+    {
+        if (_w.SlotCount != before) return;
+        _w.SlotCount = now;
+        bool was = _loading;
+        _loading = true;
+        _slots.Value = now;
+        _loading = was;
+        RefreshPreview();
     }
 
     public void RefreshPreview()

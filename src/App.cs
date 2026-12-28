@@ -47,6 +47,7 @@ internal sealed class App : Application
     }
 
     internal SettingsWindow? OpenSettingsWindow => _settingsWindow;
+    internal CommandEditorWindow? OpenEditorWindow => _editorWindow;
     internal string TrayMenuText => _tray.MenuText;
     internal void EndSaving() { _hotkeys.Dispose(); _tray.Dispose(); }
 
@@ -302,8 +303,7 @@ internal sealed class App : Application
             {
                 if (InputSender.IsBusy) { NotifyBusy(); return; }
                 if (FillInWindow.Ask(item) is not { } filled) return;
-                item = item.DeepClone();
-                item.FillText = filled;
+                item = filled;
             }
             if (item.Confirm == true && !AskConfirm(item, terminal)) return;
         }
@@ -345,11 +345,14 @@ internal sealed class App : Application
         if (item.IsProgram)
             return Dialog.Confirm(null, L.F($"'{item.DisplayLabel}' starten?"), L.F($"Dit programma wordt gestart{(terminal || item.Admin == true ? L.T(" als administrator") : "")}:"),
                 L.T("Doorgaan"), danger: true, command: text);
-        bool cursor = !item.IsClipboard && text.Contains("{cursor}");
-        bool enter = !cursor && (terminal ? UseEnter(item, Settings) : item.Enter ?? Settings.PressEnterByDefault);
+        bool cursor = !item.IsClipboard && !item.IsText && text.Contains("{cursor}");
+        bool enter = !cursor && (terminal ? UseEnter(item, Settings) : item.PressesEnter(Settings.PressEnterByDefault));
         string what = terminal
             ? (UseAdmin(item, Settings) ? L.T("geopend in PowerShell als administrator") : L.T("geopend in een nieuw PowerShell-venster"))
             : UseTarget(item, Settings) == TargetMode.ClickToChoose ? L.T("geplakt op de plek die je hierna aanklikt") : L.T("geplakt in het laatst actieve venster");
+        if (item.IsText)
+            return Dialog.Confirm(null, L.F($"'{item.DisplayLabel}' plakken?"),
+                L.F($"Deze tekst wordt {what}{(enter ? L.T(", gevolgd door Enter") : L.T(", zonder Enter"))}:"), L.T("Doorgaan"), danger: true, command: text);
         return Dialog.Confirm(null, L.F($"'{item.DisplayLabel}' uitvoeren?"),
             L.F($"Dit command wordt {what}{(enter ? L.T(" en direct uitgevoerd") : L.T(", zonder Enter"))}:"), L.T("Doorgaan"), danger: true, command: text);
     }
@@ -405,14 +408,15 @@ internal sealed class App : Application
             if (!CheckElevation(target)) return;
         }
 
-        bool enter = item.Enter ?? Settings.PressEnterByDefault;
+        bool enter = item.PressesEnter(Settings.PressEnterByDefault);
         try
         {
             // Per command overschrijfbaar; "Klembord typen" typt altijd met toetsenbord-emulatie (standaard snelheid Normaal).
-            PasteMethod method = item.IsClipboardType ? PasteMethod.Keyboard : item.Method ?? Settings.PasteMethod;
+            PasteMethod method = item.IsClipboardType ? PasteMethod.Keyboard : item.UseMethod(Settings.PasteMethod);
             TypingSpeed speed = item.IsClipboardType ? item.Speed ?? TypingSpeed.Normal : item.Speed ?? Settings.TypingSpeed;
             var cancel = CancelHotkey;
-            bool completed = await InputSender.SendAsync(target, text, enter, method, !item.IsClipboard, speed, cancel);
+            bool completed = await InputSender.SendAsync(target, text, enter, method, !item.IsClipboard && !item.IsText, speed, cancel,
+                item.IsText ? RichText.ClipboardData(item) : null);
             if (!completed) _tray.Notify(L.T("Typen geannuleerd"), L.F($"Gestopt met {cancel}; de rest van de tekst is niet getypt."));
         }
         catch (Exception ex)
@@ -498,6 +502,18 @@ internal sealed class App : Application
         RegisterCommandHotkeys(notify: true);
         _editorWindow?.OnSettingsChanged();
         return null;
+    }
+
+    /// <summary>De command-editor heeft plekken toegevoegd: alleen het aantal knoppen per ring aanpassen.</summary>
+    public void SaveSlotCount(int slots)
+    {
+        int before = Settings.SlotCount;
+        var s = Settings.Clone();
+        s.SlotCount = slots;
+        s.Normalize();
+        ConfigStore.SaveSettings(s);
+        Settings = s;
+        _settingsWindow?.OnSlotCountSaved(before, s.SlotCount);
     }
 
     /// <summary>Tijdelijk uitschakelen terwijl de gebruiker een nieuwe sneltoets intoetst.</summary>

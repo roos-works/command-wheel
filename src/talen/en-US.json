@@ -26,5 +26,7 @@
   "Donkerblauw met oplichtende neonlijnen; kies hieronder de kleur": "Dark blue with glowing neon lines; choose the color below",
   "Klik in het midden om terug te gaan": "Click the center to go back",
   "Klik in het midden of rechts om terug te gaan": "Click the center or right-click to go back",
-  "Verbindt ook als een RDS-server geen licentie of sessie meer vrij heeft.": "Also connects when an RDS server has no free license or session left."
+  "Met {vraag:Naam} vraagt de app eerst om die waarde, bijvoorbeeld Beste {vraag:Naam}. Lettertype en kleur volgen het programma waarin je plakt.": "With {vraag:Naam} the app asks for that value first, for example Dear {vraag:Name}. Font and color follow the program you paste into.",
+  "Voorheen /console. Verbindt ook als een RDS-server geen licentie of sessie meer vrij heeft.": "Formerly /console. Also connects when an RDS server has no free license or session left.",
+  "Lettertype en kleur volgen het programma waarin je plakt.": "Font and color follow the program you paste into."
 }

@@ -95,6 +95,8 @@ internal static class Ui
         foreach (var (key, brush) in BrushMap) app.Resources[key] = new SolidColorBrush(brush.Color);
         var dict = (ResourceDictionary)XamlReader.Parse(Xaml);
         app.Resources.MergedDictionaries.Add(dict);
+        app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse(
+            "<ResourceDictionary xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'>" + RichTextBoxXaml + "</ResourceDictionary>"));
     }
 
     public static bool ResolveDark(UiTheme theme) => theme switch
@@ -451,6 +453,18 @@ internal static class Ui
         .Replace("<Style TargetType='CheckBox'>", "<Style x:Key='DangerCheck' TargetType='CheckBox'>")
         .Replace("{DynamicResource Accent}", "{DynamicResource DangerText}")
         .Replace("{DynamicResource CheckBorder}", "{DynamicResource DangerText}");
+
+    /// <summary>Tekstvak met opmaak: ziet eruit als een gewoon tekstvak.</summary>
+    static string RichTextBoxXaml
+    {
+        get
+        {
+            int from = Xaml.IndexOf("<Style TargetType='TextBox'>", StringComparison.Ordinal);
+            const string end = "</Style>";
+            return Xaml[from..(Xaml.IndexOf(end, from, StringComparison.Ordinal) + end.Length)].Replace("TargetType='TextBox'", "TargetType='RichTextBox'")
+                .Replace("Property='VerticalContentAlignment' Value='Center'", "Property='VerticalContentAlignment' Value='Stretch'");
+        }
+    }
 
     static readonly string Xaml = @"
 <ResourceDictionary xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'

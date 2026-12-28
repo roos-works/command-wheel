@@ -1,61 +1,37 @@
 {
-    "version":  "1.20.0",
-    "file":  "Roos-Works-Command-Wheel-1.20.0.exe",
-    "sha256":  "d1f175a50e9d69931b70549ff3dd68ab47957e6d7d3b65e5a4b98aa57f3f885a",
+    "version":  "1.21.0",
+    "file":  "Roos-Works-Command-Wheel-1.21.0.exe",
+    "sha256":  "a68bdb9336b8ad0f81e52f4c84c46f15cb710a57efaaaf023133a335c12805a8",
     "notes":  [
-                  "RDP-knoppen: verbind vanuit het wiel met een server via Extern bureaublad. Met poort, beeld, beheersessie, RD Gateway en Restricted Admin of Remote Credential Guard.",
-                  "Op het tabblad Extra van een RDP-knop: gebruikersnaam, delen en geluid, of een bestaand .rdp-bestand. Windows toont daarbij elke keer een waarschuwing.",
-                  "RDP uit CSV… in de command-editor maakt in één keer knoppen voor een lijst servers, in mappen.",
-                  "Engels is gesplitst in Brits en Amerikaans Engels.",
-                  "Bij importeren zie je met welke servers een set kan verbinden.",
-                  "De uitleg onderin de updatemelding is blauw en valt zo meer op.",
-                  "Datums bij \"What\u0027s new?\" volgen de taal van de app."
+                  "Standaardtekst: een nieuwe soort knop voor vaste antwoorden, met een groot tekstvak, vet, cursief, onderstrepen, lijsten en invulvelden.",
+                  "Is het wiel vol, dan geeft ＋ Plek toevoegen in de command-editor er een plek bij, tot 16. Dat geldt ook voor alle mappen.",
+                  "Bij de RDP-optie /admin staat nu ook de oude naam /console."
               ],
     "notesByLanguage":  {
                             "de":  [
-                                       "RDP-Schaltflächen: Verbinden Sie sich aus dem Rad per Remotedesktop mit einem Server. Mit Port, Anzeige, Verwaltungssitzung, RD-Gateway und Restricted Admin oder Remote Credential Guard.",
-                                       "Auf der Registerkarte Extra einer RDP-Schaltfläche: Benutzername, Freigeben und Ton oder eine vorhandene .rdp-Datei. Windows zeigt dabei jedes Mal eine Warnung.",
-                                       "RDP aus CSV… im Befehlseditor erstellt in einem Schritt Schaltflächen für eine Liste von Servern, in Ordnern.",
-                                       "Englisch ist jetzt in britisches und amerikanisches Englisch aufgeteilt.",
-                                       "Beim Importieren sehen Sie, mit welchen Servern sich ein Satz verbinden kann.",
-                                       "Der Hinweis unten in der Updatemeldung ist blau und fällt so mehr auf.",
-                                       "Datumsangaben unter „Neuigkeiten“ folgen der Sprache der App."
+                                       "Textbaustein: eine neue Art Schaltfläche für Standardantworten, mit großem Textfeld, Fett, Kursiv, Unterstrichen, Listen und Eingabefeldern.",
+                                       "Ist das Rad voll, fügt ＋ Platz hinzufügen im Befehlseditor einen Platz hinzu, bis zu 16. Das gilt auch für alle Ordner.",
+                                       "Bei der RDP-Option /admin steht jetzt auch der alte Name /console."
                                    ],
                             "en-US":  [
-                                          "RDP buttons: connect to a server from the wheel using Remote Desktop. With port, display, admin session, RD Gateway and Restricted Admin or Remote Credential Guard.",
-                                          "On the Extra tab of an RDP button: username, sharing and sound, or an existing .rdp file. Windows shows a warning every time you use these.",
-                                          "RDP from CSV… in the command editor creates buttons for a list of servers in one go, in folders.",
-                                          "English is now split into UK and US English.",
-                                          "When importing you see which servers a set can connect to.",
-                                          "The explanation at the bottom of the update message is blue, so it stands out more.",
-                                          "Dates in \"What\u0027s new?\" follow the language of the app."
+                                          "Canned text: a new kind of button for standard replies, with a large text box, bold, italic, underline, lists and fill-in fields.",
+                                          "When the wheel is full, ＋ Add a slot in the command editor adds one, up to 16. This applies to all folders too.",
+                                          "The RDP option /admin now also mentions its old name, /console."
                                       ],
                             "en":  [
-                                       "RDP buttons: connect to a server from the wheel using Remote Desktop. With port, display, admin session, RD Gateway and Restricted Admin or Remote Credential Guard.",
-                                       "On the Extra tab of an RDP button: username, sharing and sound, or an existing .rdp file. Windows shows a warning every time you use these.",
-                                       "RDP from CSV… in the command editor creates buttons for a list of servers in one go, in folders.",
-                                       "English is now split into UK and US English.",
-                                       "When importing you see which servers a set can connect to.",
-                                       "The explanation at the bottom of the update message is blue, so it stands out more.",
-                                       "Dates in \"What\u0027s new?\" follow the language of the app."
+                                       "Canned text: a new kind of button for standard replies, with a large text box, bold, italic, underline, lists and fill-in fields.",
+                                       "When the wheel is full, ＋ Add a slot in the command editor adds one, up to 16. This applies to all folders too.",
+                                       "The RDP option /admin now also mentions its old name, /console."
                                    ],
                             "es":  [
-                                       "Botones RDP: conéctate a un servidor desde la rueda con Escritorio remoto. Con puerto, pantalla, sesión de administración, puerta de enlace RD y Restricted Admin o Remote Credential Guard.",
-                                       "En la pestaña Extra de un botón RDP: nombre de usuario, uso compartido y sonido, o un archivo .rdp existente. Windows muestra cada vez una advertencia.",
-                                       "RDP desde CSV… en el editor de comandos crea de una vez botones para una lista de servidores, en carpetas.",
-                                       "El inglés se divide ahora en inglés británico y estadounidense.",
-                                       "Al importar ves a qué servidores puede conectarse un conjunto.",
-                                       "La explicación al final del aviso de actualización es azul y destaca más.",
-                                       "Las fechas de «Novedades» siguen el idioma de la aplicación."
+                                       "Texto predefinido: un nuevo tipo de botón para respuestas fijas, con un cuadro de texto grande, negrita, cursiva, subrayado, listas y campos para rellenar.",
+                                       "Si la rueda está llena, ＋ Añadir un hueco en el editor de comandos añade uno, hasta 16. También se aplica a todas las carpetas.",
+                                       "La opción RDP /admin menciona ahora también su antiguo nombre, /console."
                                    ],
                             "fr":  [
-                                       "Boutons RDP : connectez-vous à un serveur depuis la roue via le Bureau à distance. Avec port, affichage, session d\u0027administration, passerelle RD et Restricted Admin ou Remote Credential Guard.",
-                                       "Dans l\u0027onglet Options d\u0027un bouton RDP : nom d\u0027utilisateur, partage et son, ou un fichier .rdp existant. Windows affiche alors chaque fois un avertissement.",
-                                       "RDP depuis CSV… dans l\u0027éditeur de commandes crée en une fois des boutons pour une liste de serveurs, dans des dossiers.",
-                                       "L\u0027anglais est maintenant séparé en anglais britannique et américain.",
-                                       "Lors de l\u0027importation, vous voyez à quels serveurs un jeu peut se connecter.",
-                                       "L\u0027explication en bas du message de mise à jour est bleue et se remarque mieux.",
-                                       "Les dates dans « Nouveautés » suivent la langue de l\u0027application."
+                                       "Texte type : un nouveau type de bouton pour les réponses types, avec une grande zone de texte, gras, italique, souligné, listes et champs à remplir.",
+                                       "Si la roue est pleine, ＋ Ajouter un emplacement dans l\u0027éditeur de commandes en ajoute un, jusqu\u0027à 16. Cela vaut aussi pour tous les dossiers.",
+                                       "L\u0027option RDP /admin mentionne maintenant aussi son ancien nom, /console."
                                    ]
                         }
 }

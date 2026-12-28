@@ -85,6 +85,10 @@ foreach ($k in $run.Keys) { if (-not $run[$k].WaitForExit(90000)) { $run[$k].Kil
   zonder waarschuwing. Alles op het tabblad Extra heeft een .rdp-bestand nodig, en bij elk niet-ondertekend .rdp-bestand toont Windows elke keer een
   waarschuwing waarin delen standaard uit staat. Zet die waarschuwing nooit uit via het register en verplaats geen basisoptie naar het .rdp-bestand.
   Bewaar nooit wachtwoorden. Servernamen altijd via `Rdp.Normalize`, anders kan een geïmporteerde set parameters meegeven.
+- `text` (standaardtekst): `Rich` bevat de opmaak als eenvoudige alinea's, `Command` dezelfde tekst zonder opmaak. `Sanitize` leidt `Command` altijd af
+  van `Rich`; sla nooit HTML of RTF op. Volgt bewust niet de instellingen voor plakmethode en Enter: gebruik `UseMethod` en `PressesEnter`, nooit
+  rechtstreeks `Method ?? …` of `Enter ?? …`. Lukt het klembord niet, dan nooit terugvallen op typen: Enter verstuurt een chatbericht.
+- Het aantal plekken geldt voor alle ringen (`AppSettings.SlotCount`). De editor heeft een eigen `Slots`, die pas bij Opslaan in de instellingen komt.
 - Startmenu en programma-iconen via `ShellThread` (eigen STA-thread), nooit op de thread van de vensters.
   Vraag daar nooit `Verbs()` op: dat laadt uitbreidingen van andere programma's en bleef hangen, waarna ook alle iconen uitbleven.
 - De index in een ring is de plek in het wiel; lege plekken zijn `CommandItem.Empty`. Gebruik de functies in `Ring` (`Config.cs`),

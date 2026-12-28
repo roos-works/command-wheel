@@ -1,5 +1,16 @@
 # Nouveautés
 
+## 1.21 (28-12-2026)
+
+**Nouveau**
+
+- **Texte type** : un nouveau type de bouton pour les réponses types, avec une grande zone de texte, gras, italique, souligné, listes et champs à remplir.
+- Si la roue est pleine, **＋ Ajouter un emplacement** dans l'éditeur de commandes en ajoute un, jusqu'à 16. Cela vaut aussi pour tous les dossiers.
+
+**Modifié**
+
+- L'option RDP /admin mentionne maintenant aussi son ancien nom, /console.
+
 ## 1.20 (27-12-2026)
 
 **Nouveau**

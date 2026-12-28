@@ -113,7 +113,8 @@ public sealed class CommandItem
     /// Speciale actie i.p.v. een command: "clipboard" = klembord plakken,
     /// "clipboard-type" = klembord typen met toetsenbord-emulatie op snelheid Normaal,
     /// "website" = Command is een webadres, "program" = Command is een programma (pad of shell:AppsFolder\…),
-    /// "rdp" = Command is een server (met eventueel :poort), de rest staat in Rdp.
+    /// "rdp" = Command is een server (met eventueel :poort), de rest staat in Rdp,
+    /// "text" = Command is een standaardtekst, met de eventuele opmaak in Rich.
     /// </summary>
     public string? Action { get; set; }
     /// <summary>Website: naam van de browser; null = de standaardbrowser.</summary>
@@ -124,6 +125,8 @@ public sealed class CommandItem
     public string? Arguments { get; set; }
     /// <summary>RDP: opties; null = alles standaard.</summary>
     public RdpOptions? Rdp { get; set; }
+    /// <summary>Standaardtekst: de tekst met opmaak; null = geen opmaak. Command is altijd dezelfde tekst zonder opmaak.</summary>
+    public List<RichParagraph>? Rich { get; set; }
     public List<CommandItem>? Items { get; set; }
 
     public const string ClipboardAction = "clipboard";
@@ -132,10 +135,18 @@ public sealed class CommandItem
     public const string ProgramAction = "program";
     public const string RdpAction = "rdp";
     public const string RdpIcon = "🖥";
+    public const string TextAction = "text";
+    public const string TextIcon = "📝";
 
     [JsonIgnore] public bool IsWebsite => string.Equals(Action, WebsiteAction, StringComparison.OrdinalIgnoreCase);
     [JsonIgnore] public bool IsProgram => string.Equals(Action, ProgramAction, StringComparison.OrdinalIgnoreCase);
     [JsonIgnore] public bool IsRdp => string.Equals(Action, RdpAction, StringComparison.OrdinalIgnoreCase);
+    /// <summary>Standaardtekst: gaat naar elk programma, niet alleen naar een console.</summary>
+    [JsonIgnore] public bool IsText => string.Equals(Action, TextAction, StringComparison.OrdinalIgnoreCase);
+    /// <summary>Komt er na het plakken een Enter? Bij een standaardtekst alleen als dat bij de knop zelf is ingesteld: in een chat verstuurt Enter het bericht.</summary>
+    public bool PressesEnter(bool standard) => Enter ?? (standard && !IsText);
+    /// <summary>Plakmethode. Een standaardtekst gaat via het klembord, tenzij de knop iets anders zegt: alleen zo blijft de opmaak behouden.</summary>
+    public PasteMethod UseMethod(PasteMethod standard) => Method ?? (IsText ? PasteMethod.Clipboard : standard);
     /// <summary>RDP-knop die een bestaand .rdp-bestand opent; de server staat dan in dat bestand.</summary>
     [JsonIgnore] public bool IsRdpFile => IsRdp && Rdp?.Extra == RdpExtra.File;
     /// <summary>Opent iets, in plaats van te typen of te plakken.</summary>
@@ -166,12 +177,12 @@ public sealed class CommandItem
     /// Doet een rechtsklik iets? Een command gaat naar een nieuw PowerShell-venster, een programma start als administrator.
     /// Klembordknoppen niet: onbekende tekst hoort daar niet vanzelf in.
     /// </summary>
-    [JsonIgnore] public bool CanRightClick => IsExecutable && !IsClipboard && !IsWebsite && !IsRdp;
+    [JsonIgnore] public bool CanRightClick => IsExecutable && !IsClipboard && !IsWebsite && !IsRdp && !IsText;
     [JsonIgnore] public bool IsPlaceholder { get; init; }
     /// <summary>Kopie van een command die in het wiel als "laatst gebruikt" op plek 1 staat.</summary>
     [JsonIgnore] public bool IsLastUsed { get; set; }
     [JsonIgnore] public string DisplayLabel => !string.IsNullOrWhiteSpace(Label) ? Label
-        : IsClipboardType ? L.T("Klembord typen") : IsClipboard ? L.T("Klembord plakken") : IsGroup ? L.T("Nieuwe map") : IsRdp ? ActionText is { Length: > 0 } server ? server : "RDP" : string.IsNullOrWhiteSpace(Command) ? IsWebsite ? L.T("Website") : IsProgram ? L.T("Programma") : L.T("(Leeg)") : IsProgram ? Programs.ShortName(Command) : Command!;
+        : IsText ? L.T("Standaardtekst") : IsClipboardType ? L.T("Klembord typen") : IsClipboard ? L.T("Klembord plakken") : IsGroup ? L.T("Nieuwe map") : IsRdp ? ActionText is { Length: > 0 } server ? server : "RDP" : string.IsNullOrWhiteSpace(Command) ? IsWebsite ? L.T("Website") : IsProgram ? L.T("Programma") : L.T("(Leeg)") : IsProgram ? Programs.ShortName(Command) : Command!;
 
     public static readonly CommandItem Empty = new() { IsPlaceholder = true };
 
@@ -180,6 +191,7 @@ public sealed class CommandItem
         Label = Label, Icon = Icon, Command = Command, Description = Description, Enter = Enter, Action = Action,
         Method = Method, Speed = Speed, Hotkey = Hotkey, Admin = Admin, Target = Target, Confirm = Confirm, Browser = Browser, Private = Private, Arguments = Arguments,
         Rdp = Rdp == null ? null : Rdp with { },
+        Rich = Rich, // wordt nooit gewijzigd, alleen vervangen
         Items = Items?.ConvertAll(i => i.DeepClone()),
     };
 }
@@ -327,13 +339,18 @@ public static class ConfigStore
         if (items == null) return new();
         var result = items
             // Een leeg item is een open plek: laten staan, anders schuiven de volgende knoppen op.
-            .Select(i => i != null && (i.IsGroup || i.IsClipboard || i.IsOpener || !string.IsNullOrEmpty(i.Command) || !string.IsNullOrWhiteSpace(i.Label))
+            .Select(i => i != null && (i.IsGroup || i.IsClipboard || i.IsOpener || i.IsText || !string.IsNullOrEmpty(i.Command) || !string.IsNullOrWhiteSpace(i.Label))
                 ? i : CommandItem.Empty)
             .Take(MaxItemsPerRing)
             .ToList();
         Ring.Trim(result);
         foreach (var i in result)
+        {
             if (i.Items != null) i.Items = Sanitize(i.Items);
+            // De tekst zonder opmaak volgt altijd uit die met opmaak: zo kan een bestand niet iets anders tonen dan het plakt.
+            if (i.Rich != null) i.Rich = i.IsText ? RichText.Clean(i.Rich) : null;
+            if (i.Rich != null) i.Command = RichText.Plain(i.Rich);
+        }
         return result;
     }
 

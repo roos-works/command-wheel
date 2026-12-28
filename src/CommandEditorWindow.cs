@@ -8,6 +8,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using EditingCommands = System.Windows.Documents.EditingCommands;
 
 namespace CommandWiel;
 
@@ -39,11 +40,16 @@ internal sealed class CommandEditorWindow : Window
     TextBox? _nameBox;
     readonly Button _undoButton = Ui.Btn(L.T("Ongedaan maken"), "", "↶"), _redoButton = Ui.Btn(L.T("Opnieuw"), "", "↷");
 
-    int Slots => _app.Settings.SlotCount;
+    /// <summary>Aantal plekken per ring. Een toegevoegde plek komt pas bij Opslaan in de instellingen.</summary>
+    int Slots { get; set; }
+    /// <summary>Het aantal volgens de instellingen, zoals de editor dat het laatst zag.</summary>
+    int _settingSlots;
+    readonly Button _grow = Ui.Btn(L.T("Plek toevoegen"), "", "＋"), _growPreview = Ui.Btn("", "Primary", "＋");
 
     public CommandEditorWindow(App app)
     {
         _app = app;
+        Slots = _settingSlots = app.Settings.SlotCount;
         Ui.StyleWindow(this);
         Title = L.F($"Roos Works Command Wheel {Setup.CurrentVersionText} – Commands bewerken");
         Width = 1650; Height = 1025; MinWidth = 1020; MinHeight = 620;
@@ -131,6 +137,7 @@ internal sealed class CommandEditorWindow : Window
     static (string Text, string Icon, string Tip, string About, Func<CommandItem>? Create)[] Kinds => new (string, string, string, string, Func<CommandItem>?)[]
     {
         (L.T("Command"), "＋", L.T("Nieuw command toevoegen"), L.T("Tekst plakken of typen in een venster"), NewCommand),
+        (L.T("Standaardtekst"), CommandItem.TextIcon, L.T("Knop die een vaste tekst plakt, met of zonder opmaak"), L.T("Plakt een vaste tekst, ook met opmaak"), NewText),
         (L.T("Map"), "📁", L.T("Nieuwe map (submenu) toevoegen"), L.T("Submenu met eigen knoppen"), NewFolder),
         (L.T("Klembord"), "📋", L.T("Knop die de inhoud van het klembord plakt"), L.T("Plakt of typt wat je hebt gekopieerd"), NewClipboard),
         (L.T("Website"), "🌐", L.T("Knop die een website opent in een browser naar keuze"), L.T("Opent een adres in een browser naar keuze"), NewWebsite),
@@ -192,6 +199,22 @@ internal sealed class CommandEditorWindow : Window
         DockPanel.SetDock(bottom, Dock.Bottom);
         dock.Children.Add(bottom);
 
+        _grow.Margin = new Thickness(0, 10, 0, 0);
+        _growPreview.Width = _growPreview.Height = 40;
+        _growPreview.FontSize = 20;
+        _growPreview.Padding = new Thickness(0);
+        _growPreview.HorizontalAlignment = HorizontalAlignment.Right;
+        _growPreview.VerticalAlignment = VerticalAlignment.Bottom;
+        _growPreview.Margin = new Thickness(0, 0, 14, 14);
+        foreach (var b in new[] { _grow, _growPreview })
+        {
+            b.ToolTip = GrowTip;
+            System.Windows.Automation.AutomationProperties.SetName(b, L.T("Plek toevoegen"));
+            b.Click += (_, _) => Grow(CurrentRing);
+        }
+        DockPanel.SetDock(_grow, Dock.Bottom);
+        dock.Children.Add(_grow);
+
         ScrollViewer.SetHorizontalScrollBarVisibility(_tree, ScrollBarVisibility.Disabled);
         _tree.SelectedItemChanged += (_, _) =>
         {
@@ -245,6 +268,7 @@ internal sealed class CommandEditorWindow : Window
         });
         _preview.Cursor = Cursors.Hand;
         _preview.MouseLeftButtonUp += OnPreviewClick;
+        stage.Children.Add(_growPreview);
         dock.Children.Add(stage);
         return Ui.Card(dock, new Thickness(0));
     }
@@ -307,8 +331,7 @@ internal sealed class CommandEditorWindow : Window
         {
             _undo.Clear();
             _redo.Clear();
-            _current = Capture();
-            _savedJson = _current.Json;
+            _current = _saved = Capture();
         }
         UpdateStatus();
         RebuildTree(_root.FirstOrDefault(i => !i.IsPlaceholder));
@@ -317,18 +340,22 @@ internal sealed class CommandEditorWindow : Window
     // ---- Ongedaan maken -----------------------------------------------------------
 
     /// <summary>Een eerdere indeling. Path = de plek die toen gekozen was (index per ring), om dezelfde knop weer te tonen.</summary>
-    sealed record State(string Json, List<CommandItem> Items, int[]? Path);
+    sealed record State(string Json, List<CommandItem> Items, int Slots, int[]? Path)
+    {
+        public bool Same(State o) => Json == o.Json && Slots == o.Slots;
+    }
 
     const int MaxUndo = 100;
     readonly List<State> _undo = new(), _redo = new();
-    State _current = new("", new(), null);
-    string _savedJson = "";
+    State _current = new("", new(), 0, null), _saved = new("", new(), 0, null);
     int[]? _path;
-    TextBox? _typingIn;
+    TextBoxBase? _typingIn;
+    /// <summary>Het grote tekstvak van een standaardtekst, als dat open staat.</summary>
+    RichTextBox? _richBox;
     DateTime _typedAt;
     readonly Dictionary<string, TextBox> _fields = new();
 
-    State Capture() => new(JsonSerializer.Serialize(_root, ConfigStore.Json), _root.ConvertAll(i => i.DeepClone()), _path);
+    State Capture() => new(JsonSerializer.Serialize(_root, ConfigStore.Json), _root.ConvertAll(i => i.DeepClone()), Slots, _path);
 
     /// <summary>Tekstvak in de details. Ctrl+Z loopt daar ook via Ongedaan maken, dus niet via het geheugen van het tekstvak zelf.</summary>
     TextBox Field(string key, TextBox box)
@@ -342,8 +369,8 @@ internal sealed class CommandEditorWindow : Window
     void Record()
     {
         var now = Capture();
-        if (now.Json == _current.Json) return;
-        var box = _fields.Values.FirstOrDefault(b => b.IsKeyboardFocused);
+        if (now.Same(_current)) return;
+        TextBoxBase? box = _richBox is { IsKeyboardFocused: true } ? _richBox : _fields.Values.FirstOrDefault(b => b.IsKeyboardFocused);
         bool typing = box != null && ReferenceEquals(box, _typingIn) && DateTime.UtcNow - _typedAt < TimeSpan.FromSeconds(1.2);
         _typingIn = box;
         _typedAt = DateTime.UtcNow;
@@ -366,15 +393,17 @@ internal sealed class CommandEditorWindow : Window
         from.RemoveAt(from.Count - 1);
         to.Add(_current with { Path = _path });
         string? field = _fields.FirstOrDefault(f => f.Value.IsKeyboardFocused).Key;
+        bool inText = _richBox is { IsKeyboardFocused: true };
 
         var open = _expanded.Select(PathOf).Where(p => p != null).ToList();
         _root = state.Items.ConvertAll(i => i.DeepClone());
+        Slots = state.Slots;
         _expanded.Clear();
         foreach (var p in open)
             if (ItemAt(p!, out _) is { IsGroup: true } folder) _expanded.Add(folder);
         _current = state;
         _typingIn = null;
-        _dirty = state.Json != _savedJson;
+        _dirty = !state.Same(_saved);
         UpdateStatus();
 
         List<CommandItem>? ring = null;
@@ -387,6 +416,11 @@ internal sealed class CommandEditorWindow : Window
         {
             box.Focus();
             box.CaretIndex = box.Text.Length;
+        }
+        else if (inText && _richBox != null)
+        {
+            _richBox.Focus();
+            _richBox.CaretPosition = _richBox.Document.ContentEnd;
         }
         else _tree.Focus();
     }
@@ -426,6 +460,7 @@ internal sealed class CommandEditorWindow : Window
     static CommandItem NewWebsite() => new() { Label = L.T("Website"), Icon = "🌐", Command = "", Action = CommandItem.WebsiteAction };
     static CommandItem NewProgram() => new() { Label = L.T("Programma"), Command = "", Action = CommandItem.ProgramAction };
     static CommandItem NewRdp() => new() { Label = "RDP", Icon = CommandItem.RdpIcon, Command = "", Action = CommandItem.RdpAction };
+    static CommandItem NewText() => new() { Label = L.T("Standaardtekst"), Icon = CommandItem.TextIcon, Command = "", Action = CommandItem.TextAction };
     static CommandItem NewClipboard() => new() { Label = L.T("Klembord plakken"), Icon = "📋", Action = CommandItem.ClipboardAction };
 
     List<CommandItem>? ParentList(CommandItem item) => FindParent(_root, item);
@@ -498,7 +533,7 @@ internal sealed class CommandEditorWindow : Window
         int index = Ring.FirstFree(target, Slots, from);
         if (index < 0)
         {
-            Full(target, L.T(" Maak een map aan om meer commands kwijt te kunnen, of verhoog het aantal knoppen per ring in de instellingen."));
+            Full(target);
             return;
         }
         Ring.Put(target, index, item);
@@ -507,6 +542,19 @@ internal sealed class CommandEditorWindow : Window
         RebuildTree(item);
         Dispatcher.InvokeAsync(() => { _nameBox?.Focus(); _nameBox?.SelectAll(); },
             System.Windows.Threading.DispatcherPriority.Input);
+    }
+
+    static string GrowTip => L.T("Eén plek erbij in elke ring: de hoofdring en alle mappen. Minder plekken kan bij Instellingen › Wiel.");
+    bool CanGrow(List<CommandItem> ring) => Slots < AppSettings.MaxSlots && Ring.FirstFree(ring, Slots) < 0;
+
+    /// <summary>Maakt elke ring één plek groter en kiest die nieuwe plek, zodat je meteen ziet wat je er kunt neerzetten.</summary>
+    void Grow(List<CommandItem> ring)
+    {
+        if (!CanGrow(ring)) return;
+        int at = Slots++;
+        MarkDirty();
+        if (Ring.IsFree(ring, at)) RebuildTree(null, new EmptySlot(ring, at));
+        else RebuildTree(ring[at]); // hier stond nog een verborgen knop: die is nu weer zichtbaar
     }
 
     /// <summary>Net toegevoegde knoppen, met hoe ze begonnen. Tot het opslaan kun je daarbij terug naar de keuze van de soort.</summary>
@@ -523,7 +571,7 @@ internal sealed class CommandEditorWindow : Window
         Ring.Clear(ring, i);
         _fresh.Remove(item);
         MarkDirty();
-        _dirty = _current.Json != _savedJson; // alles weer zoals het was: niets op te slaan
+        _dirty = !_current.Same(_saved); // alles weer zoals het was: niets op te slaan
         UpdateStatus();
         RebuildTree(null, new EmptySlot(ring, i));
         _tree.Focus();
@@ -739,6 +787,8 @@ internal sealed class CommandEditorWindow : Window
             sub = new TextBlock { Text = problem, Foreground = Ui.Warning, FontSize = 11.5, FontStyle = FontStyles.Italic };
         else if (it.IsProgram && Programs.IsMissing(it.Command) || it.IsRdpFile && Programs.IsMissing(it.Rdp!.File))
             sub = new TextBlock { Text = L.T("niet gevonden op deze pc"), Foreground = Ui.Warning, FontSize = 11.5, FontStyle = FontStyles.Italic };
+        else if (it.IsText)
+            sub = new TextBlock { Text = (it.Command!.Length > 200 ? it.Command[..200] : it.Command).Replace("\n", " "), Foreground = Ui.Muted, FontSize = 11.5 };
         else
             sub = new TextBlock { Text = it.ActionText.Replace("\n", " ⏎ "), Foreground = Ui.Muted, FontSize = 11.5, FontFamily = Ui.Mono };
         sub.TextTrimming = TextTrimming.CharacterEllipsis;
@@ -773,13 +823,14 @@ internal sealed class CommandEditorWindow : Window
         return g;
     }
 
-    static string KindIcon(CommandItem it) => it.IsGroup ? "📁" : it.IsClipboard ? "📋" : it.IsWebsite ? "🌐" : it.IsProgram ? "🚀" : it.IsRdp ? CommandItem.RdpIcon : "⌨";
+    static string KindIcon(CommandItem it) => it.IsGroup ? "📁" : it.IsClipboard ? "📋" : it.IsWebsite ? "🌐" : it.IsProgram ? "🚀" : it.IsRdp ? CommandItem.RdpIcon : it.IsText ? CommandItem.TextIcon : "⌨";
 
     /// <summary>Wat er aan deze knop nog ontbreekt, of null als hij compleet is.</summary>
     static string? Problem(CommandItem it) =>
         it.IsRdp ? Rdp.Problem(it)
         : it.IsWebsite ? string.IsNullOrWhiteSpace(it.Command) ? L.T("nog geen adres ingevuld") : Browsers.IsValid(it.Command) ? null : L.T("geen geldig webadres")
         : !string.IsNullOrWhiteSpace(it.Command) ? null
+        : it.IsText ? L.T("nog geen tekst ingevuld")
         : it.IsProgram ? L.T("nog geen programma gekozen") : L.T("nog geen command ingevuld");
 
     void RefreshHeader(CommandItem it)
@@ -827,6 +878,7 @@ internal sealed class CommandEditorWindow : Window
     void ShowDetail()
     {
         _nameBox = null;
+        _richBox = null;
         _back = null;
         _fields.Clear();
         var it = _selected;
@@ -864,7 +916,7 @@ internal sealed class CommandEditorWindow : Window
         var p = new StackPanel();
         var run = new StackPanel();
         var where = it.IsGroup ? p : new StackPanel();
-        string type = it.IsGroup ? L.T("Map") : it.IsClipboard ? L.T("Klembordknop") : it.IsWebsite ? L.T("Website") : it.IsProgram ? L.T("Programma") : it.IsRdp ? L.T("RDP-verbinding") : L.T("Command");
+        string type = it.IsGroup ? L.T("Map") : it.IsClipboard ? L.T("Klembordknop") : it.IsWebsite ? L.T("Website") : it.IsProgram ? L.T("Programma") : it.IsRdp ? L.T("RDP-verbinding") : it.IsText ? L.T("Standaardtekst") : L.T("Command");
         string typeIcon = KindIcon(it);
         bool opens = it.IsOpener;
 
@@ -898,7 +950,9 @@ internal sealed class CommandEditorWindow : Window
             AddRdpExtraRows(extra, it);
         }
 
-        if (!it.IsGroup && !it.IsClipboard && !opens)
+        if (it.IsText) AddTextRows(p, it);
+
+        if (!it.IsGroup && !it.IsClipboard && !it.IsText && !opens)
         {
             var cmd = Field("command", new TextBox
             {
@@ -980,7 +1034,7 @@ internal sealed class CommandEditorWindow : Window
             var risk = new StackPanel();
             risk.Children.Add(confirm);
             var riskHelp = Ui.Help(L.T("Vraagt eerst om bevestiging. Handig voor commands die iets herstarten of verwijderen. Geldt ook bij rechtsklik en bij de eigen sneltoets."));
-            if (opens) riskHelp.Text = L.T("Vraagt eerst om bevestiging, ook bij de eigen sneltoets.");
+            if (opens || it.IsText) riskHelp.Text = L.T("Vraagt eerst om bevestiging, ook bij de eigen sneltoets.");
             riskHelp.Foreground = Ui.Text;
             riskHelp.Margin = new Thickness(27, 4, 0, 0);
             risk.Children.Add(riskHelp);
@@ -1019,6 +1073,92 @@ internal sealed class CommandEditorWindow : Window
         page.Children.Add(heading);
         page.Children.Add(it.IsGroup ? Scroll(p) : BuildTabs((L.T("Inhoud"), p), it.IsRdp ? (L.T("Extra (.rdp)"), extra) : (L.T("Uitvoeren"), run), (opens ? L.T("Sneltoets en plek") : L.T("Plak en sneltoets"), where)));
         _detailHost.Content = page;
+    }
+
+    /// <summary>Groot tekstvak met opmaak, over de hele breedte.</summary>
+    void AddTextRows(StackPanel p, CommandItem it)
+    {
+        var box = _richBox = new RichTextBox
+        {
+            Height = 330, FontSize = 14, IsUndoEnabled = false, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            Document = RichText.ToDocument(it.Rich ?? RichText.FromPlain(it.Command ?? "")),
+        };
+        System.Windows.Automation.AutomationProperties.SetName(box, L.T("Tekst"));
+        // Wat we niet bewaren, hoort hier ook niet te werken.
+        var blocked = new ICommand[]
+        {
+            EditingCommands.AlignCenter, EditingCommands.AlignJustify, EditingCommands.AlignLeft, EditingCommands.AlignRight, EditingCommands.IncreaseFontSize, EditingCommands.DecreaseFontSize,
+            EditingCommands.ToggleSubscript, EditingCommands.ToggleSuperscript, EditingCommands.IncreaseIndentation, EditingCommands.DecreaseIndentation,
+        };
+        CommandManager.AddPreviewExecutedHandler(box, (_, e) => { if (blocked.Contains(e.Command)) e.Handled = true; });
+        box.TextChanged += (_, _) =>
+        {
+            var text = RichText.FromDocument(box.Document);
+            string plain = RichText.Plain(text);
+            bool layout = plain == it.Command; // alleen opmaak: een eigen stap voor Ongedaan maken, los van het typen
+            it.Command = plain;
+            it.Rich = RichText.Clean(text);
+            if (layout) _typingIn = null;
+            Changed(it);
+            if (layout) _typingIn = null;
+        };
+        DataObject.AddPastingHandler(box, (_, e) =>
+        {
+            _typingIn = null; // plakken is een eigen stap
+            string plain = e.DataObject.GetData(DataFormats.UnicodeText) as string ?? "";
+            var rich = e.IsDragDrop ? null : RichText.FromRtf(e.DataObject.GetData(DataFormats.Rtf) as string);
+            if (rich == null)
+            {
+                e.DataObject = new DataObject(DataFormats.UnicodeText, plain);
+                e.FormatToApply = DataFormats.UnicodeText;
+                return;
+            }
+            e.CancelCommand();
+            RichText.Insert(box, rich);
+        });
+
+        var bar = new WrapPanel { Margin = new Thickness(0, 0, 0, 6) };
+        var states = new List<(Button Button, Func<bool> On)>();
+        Button Tool(string text, string tip, Action act, Func<bool>? on = null)
+        {
+            var b = Ui.Btn(text, "Ghost");
+            b.ToolTip = tip;
+            b.Focusable = false; // de selectie in het tekstvak moet blijven staan
+            b.MinWidth = 36;
+            b.Padding = new Thickness(9, 5, 9, 5);
+            b.Margin = new Thickness(0, 0, 3, 0);
+            System.Windows.Automation.AutomationProperties.SetName(b, tip);
+            b.Click += (_, _) => { box.Focus(); act(); ShowState(); };
+            if (on != null) states.Add((b, on));
+            bar.Children.Add(b);
+            return b;
+        }
+        void ShowState()
+        {
+            foreach (var (b, on) in states)
+                if (on()) b.Background = Ui.BadgeBg; else b.ClearValue(BackgroundProperty);
+        }
+        bool InList(bool numbers) => box.Selection.Start.Paragraph?.Parent is System.Windows.Documents.ListItem { List.MarkerStyle: var m } && m == (numbers ? TextMarkerStyle.Decimal : TextMarkerStyle.Disc);
+        Tool("B", L.T("Vet (Ctrl+B)"), () => EditingCommands.ToggleBold.Execute(null, box),
+            () => Equals(box.Selection.GetPropertyValue(System.Windows.Documents.TextElement.FontWeightProperty), FontWeights.Bold)).FontWeight = FontWeights.Bold;
+        Tool("I", L.T("Cursief (Ctrl+I)"), () => EditingCommands.ToggleItalic.Execute(null, box),
+            () => Equals(box.Selection.GetPropertyValue(System.Windows.Documents.TextElement.FontStyleProperty), FontStyles.Italic)).FontStyle = FontStyles.Italic;
+        Tool("", L.T("Onderstrepen (Ctrl+U)"), () => EditingCommands.ToggleUnderline.Execute(null, box),
+            () => box.Selection.GetPropertyValue(System.Windows.Documents.Inline.TextDecorationsProperty) is TextDecorationCollection { Count: > 0 }).Content = new TextBlock { Text = "U", TextDecorations = TextDecorations.Underline };
+        Tool("•  " + L.T("Lijst"), L.T("Opsomming"), () => EditingCommands.ToggleBullets.Execute(null, box), () => InList(false));
+        Tool("1.  " + L.T("Lijst"), L.T("Genummerde lijst"), () => EditingCommands.ToggleNumbering.Execute(null, box), () => InList(true));
+        Tool(L.T("Opmaak wissen"), L.T("Wist vet, cursief en onderstrepen in de selectie, of in de hele tekst als er niets geselecteerd is"), () =>
+            (box.Selection.IsEmpty ? new System.Windows.Documents.TextRange(box.Document.ContentStart, box.Document.ContentEnd) : box.Selection).ClearAllProperties());
+        Tool(L.T("{vraag:…} invoegen"), L.T("Vraagt bij het gebruiken eerst om een waarde, zoals een naam of ticketnummer"), () => RichText.InsertField(box));
+        box.SelectionChanged += (_, _) => ShowState();
+
+        var head = new TextBlock { Text = L.T("Tekst"), Margin = new Thickness(0, 8, 0, 4) };
+        p.Children.Add(head);
+        p.Children.Add(bar);
+        p.Children.Add(box);
+        var help = Ui.Help(L.T("Met {vraag:Naam} vraagt de app eerst om die waarde, bijvoorbeeld Beste {vraag:Naam}. Lettertype en kleur volgen het programma waarin je plakt."));
+        help.Margin = new Thickness(0, 5, 0, 8);
+        p.Children.Add(help);
     }
 
     /// <summary>Knop die een invulveld in dit tekstvak zet en meteen de naam selecteert.</summary>
@@ -1226,7 +1366,7 @@ internal sealed class CommandEditorWindow : Window
             return box;
         }
         p.Children.Add(Ui.Row(L.T("Sessie"), Check(L.T("Beheersessie (/admin)"), now.AdminSession == true, (o, on) => o.AdminSession = on),
-            L.T("Verbindt ook als een RDS-server geen licentie of sessie meer vrij heeft."), labelWidth: 120));
+            L.T("Voorheen /console. Verbindt ook als een RDS-server geen licentie of sessie meer vrij heeft."), labelWidth: 120));
         p.Children.Add(Ui.Row(L.T("Aanmelden"), Check(L.T("Altijd om aanmeldgegevens vragen"), now.Prompt == true, (o, on) => o.Prompt = on),
             L.T("Handig als je met meer accounts werkt. De app bewaart nooit wachtwoorden; dat kan Windows zelf doen."), labelWidth: 120));
 
@@ -1342,6 +1482,12 @@ internal sealed class CommandEditorWindow : Window
         };
         run.Children.Add(Ui.Row(L.T("Plakken in"), target, labelWidth: 120));
 
+        if (it.IsText)
+        {
+            AddTextPasteRows(run, it);
+            return;
+        }
+
         UIElement? rightClick = null; // komt onder de plakopties
         var enter = new ComboBox();
         enter.Items.Add(L.T("Standaard uit de instellingen"));
@@ -1393,22 +1539,48 @@ internal sealed class CommandEditorWindow : Window
             };
             run.Children.Add(Ui.Row(L.T("Plakmethode"), method, L.T("'Standaard' volgt de keuze bij Instellingen › Plakken."), labelWidth: 120));
 
-            if ((it.Method ?? _app.Settings.PasteMethod) == PasteMethod.Keyboard)
-            {
-                var speed = new ComboBox();
-                speed.Items.Add(L.F($"Standaard (nu: {KeyboardEmulator.SpeedNames[(int)_app.Settings.TypingSpeed]})"));
-                foreach (var s in KeyboardEmulator.SpeedNames) speed.Items.Add(s);
-                speed.SelectedIndex = it.Speed is { } ts ? (int)ts + 1 : 0;
-                speed.SelectionChanged += (_, _) =>
-                {
-                    it.Speed = speed.SelectedIndex == 0 ? null : (TypingSpeed)(speed.SelectedIndex - 1);
-                    Changed(it);
-                };
-                run.Children.Add(Ui.Row(L.T("Typsnelheid"), speed, labelWidth: 120));
-            }
+            if ((it.Method ?? _app.Settings.PasteMethod) == PasteMethod.Keyboard) AddSpeedRow(run, it);
         }
 
         if (rightClick != null) run.Children.Add(rightClick);
+    }
+
+    void AddSpeedRow(StackPanel run, CommandItem it)
+    {
+        var speed = new ComboBox();
+        speed.Items.Add(L.F($"Standaard (nu: {KeyboardEmulator.SpeedNames[(int)_app.Settings.TypingSpeed]})"));
+        foreach (var s in KeyboardEmulator.SpeedNames) speed.Items.Add(s);
+        speed.SelectedIndex = it.Speed is { } ts ? (int)ts + 1 : 0;
+        speed.SelectionChanged += (_, _) =>
+        {
+            it.Speed = speed.SelectedIndex == 0 ? null : (TypingSpeed)(speed.SelectedIndex - 1);
+            Changed(it);
+        };
+        run.Children.Add(Ui.Row(L.T("Typsnelheid"), speed, labelWidth: 120));
+    }
+
+    /// <summary>Een standaardtekst volgt voor Enter en plakmethode niet de algemene instellingen: die zijn voor commands bedoeld.</summary>
+    void AddTextPasteRows(StackPanel run, CommandItem it)
+    {
+        var enter = Choice(it.Enter == true ? 1 : 0, L.T("Geen Enter"), L.T("Enter na het plakken"));
+        enter.SelectionChanged += (_, _) => { it.Enter = enter.SelectedIndex == 1 ? true : null; Changed(it); };
+        run.Children.Add(Ui.Row(L.T("Enter"), enter, L.T("In de meeste chatprogramma's verstuurt Enter het bericht meteen."), labelWidth: 120));
+
+        var methods = new[] { PasteMethod.Clipboard, PasteMethod.Type, PasteMethod.Keyboard };
+        var now = it.UseMethod(_app.Settings.PasteMethod);
+        var method = Choice(Array.IndexOf(methods, now), L.T("Klembord + Ctrl+V, met opmaak"), L.T("Typen, zonder opmaak"), L.T("Toetsenbord-emulatie, zonder opmaak"));
+        method.SelectionChanged += (_, _) =>
+        {
+            var chosen = methods[method.SelectedIndex];
+            it.Method = chosen == PasteMethod.Clipboard ? null : chosen;
+            if (chosen != PasteMethod.Keyboard) it.Speed = null;
+            Changed(it);
+            ShowDetail();
+        };
+        run.Children.Add(Ui.Row(L.T("Plakmethode"), method, now == PasteMethod.Clipboard
+            ? L.T("Een programma dat geen opmaak kent, krijgt gewone tekst. Daarna staat je eigen tekst weer op het klembord.")
+            : L.T("Let op: elke nieuwe regel wordt als Enter getypt. In een chat verstuurt dat het bericht regel voor regel."), labelWidth: 120));
+        if (now == PasteMethod.Keyboard) AddSpeedRow(run, it);
     }
 
     /// <summary>Map en plek in het wiel, en bij een map de knoppen om er iets in te zetten.</summary>
@@ -1443,6 +1615,14 @@ internal sealed class CommandEditorWindow : Window
                 b.Margin = new Thickness(0, 0, 8, 8);
                 b.Click += (_, _) => { if (create == null) ImportServers(it.Items!); else AddItem(create(), it.Items); };
                 actions.Children.Add(b);
+            }
+            if (CanGrow(it.Items!))
+            {
+                var more = Ui.Btn(L.T("Plek toevoegen"), "Primary", "＋");
+                more.ToolTip = GrowTip;
+                more.Margin = new Thickness(0, 0, 8, 8);
+                more.Click += (_, _) => Grow(it.Items!);
+                actions.Children.Insert(0, more);
             }
             p.Children.Add(Ui.Row(L.T("Inhoud"), actions, L.F($"Deze map bevat {Ring.Count(it.Items!)} van de {Slots} knoppen."), labelWidth: 120));
         }
@@ -1587,7 +1767,10 @@ internal sealed class CommandEditorWindow : Window
     void RefreshPreview()
     {
         var ring = CurrentRing;
-        _preview.Configure(_app.Settings, Themes.Get(_app.Settings));
+        var shown = _app.Settings;
+        if (Slots != shown.SlotCount) { shown = shown.Clone(); shown.SlotCount = Slots; }
+        _preview.Configure(shown, Themes.Get(shown));
+        _grow.Visibility = _growPreview.Visibility = CanGrow(ring) ? Visibility.Visible : Visibility.Collapsed;
         _preview.ClipboardPreview = App.GetClipboardText();
         var owner = OwnerOf(ring);
         _preview.SetItems(ring, owner?.DisplayLabel ?? "Roos Works Command Wheel");
@@ -1677,6 +1860,8 @@ internal sealed class CommandEditorWindow : Window
         try
         {
             _app.SaveCommands(_root.Select(i => i.DeepClone()).ToList());
+            if (Slots != _app.Settings.SlotCount) _app.SaveSlotCount(Slots);
+            _settingSlots = Slots;
         }
         catch (Exception ex)
         {
@@ -1686,7 +1871,7 @@ internal sealed class CommandEditorWindow : Window
         _dirty = false;
         _fresh.Clear();
         if (_back != null) _back.Visibility = Visibility.Collapsed;
-        _savedJson = _current.Json;
+        _saved = _current;
         _typingIn = null;
         _saveButton.IsEnabled = false;
         Ui.ShowToast((Grid)Content, L.T("Commands opgeslagen"));
@@ -1781,6 +1966,18 @@ internal sealed class CommandEditorWindow : Window
     public void OnSettingsChanged()
     {
         bool was = _dirty;
+        int slots = _app.Settings.SlotCount;
+        if (slots != _settingSlots)
+        {
+            // Een nieuwe keuze in de instellingen gaat voor, ook voor de stappen van Ongedaan maken.
+            Slots = _settingSlots = slots;
+            foreach (var steps in new[] { _undo, _redo })
+                for (int i = 0; i < steps.Count; i++) steps[i] = steps[i] with { Slots = slots };
+            _current = _current with { Slots = slots };
+            _saved = _saved with { Slots = slots };
+            if (_emptySlot?.Index >= slots) _emptySlot = null;
+            was = !_current.Same(_saved);
+        }
         RebuildTree(_selected, _emptySlot);
         _dirty = was;
         UpdateStatus();
@@ -1807,7 +2004,7 @@ internal sealed class CommandEditorWindow : Window
         SelectForPreview(1, 2); Tabs("command");
         SelectForPreview(1, -1); Save("map");
         SelectForPreview(8, -1); Tabs("klembord");
-        foreach (var (item, name) in new[] { (NewWebsite(), "website"), (NewProgram(), "programma"), (NewRdp(), "rdp"),
+        foreach (var (item, name) in new[] { (NewText(), "tekst"), (NewWebsite(), "website"), (NewProgram(), "programma"), (NewRdp(), "rdp"),
             (new CommandItem { Label = "srv-dc01", Command = "srv-dc01", Action = CommandItem.RdpAction, Rdp = new() { Screen = RdpScreen.Window, Extra = RdpExtra.Options } }, "rdp-extra") })
         {
             _root[0] = item;
@@ -2202,6 +2399,103 @@ internal sealed class CommandEditorWindow : Window
         Load(_app.Commands);
     }
 
+    /// <summary>Alleen voor --selftest-language (testmap): een volle ring, een plek erbij en daarop een standaardtekst.</summary>
+    internal void TestGrow()
+    {
+        for (int i = 0; i < Slots; i++) if (Ring.IsFree(_root, i)) Ring.Put(_root, i, new CommandItem { Label = "x" + i, Command = "echo x" });
+        RebuildTree(_root[0]);
+        Grow(_root);
+        var text = NewText();
+        text.Rich = new() { new() { Runs = new() { new() { Text = "Beste {vraag:Naam}," , Bold = true } } }, new() { List = RichList.Bullet, Runs = new() { new() { Text = "punt" } } } };
+        text.Command = RichText.Plain(text.Rich);
+        AddItem(text);
+    }
+    internal bool TestSave() => Save() && !_dirty;
+
+    /// <summary>Alleen voor de --render ontwikkelmodus: standaardteksten en de knop om een plek toe te voegen.</summary>
+    internal void TestText(string outDir)
+    {
+        void Expect(bool ok, string what) { if (!ok) throw new InvalidOperationException("Tekst: " + what); }
+        string Shot(string n) => Path.Combine(outDir, n + ".png");
+        void Press(Button b) => b.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+
+        // Plek toevoegen
+        Load(Enumerable.Range(0, Slots).Select(i => new CommandItem { Label = "knop " + (i + 1), Command = "echo " + i }));
+        int start = Slots;
+        Expect(_grow.Visibility == Visibility.Visible && _growPreview.Visibility == Visibility.Visible, "volle ring: ＋ in beeld");
+        PreviewRenderer.SaveWindow(this, Shot("editor-vol"));
+        Press(_grow);
+        Expect(Slots == start + 1 && _emptySlot?.Index == start && _dirty && _preview.Items.Count == start + 1 && _grow.Visibility == Visibility.Collapsed, "＋ geeft een lege plek en kiest die");
+        PreviewRenderer.SaveWindow(this, Shot("editor-plek-erbij"));
+        AddItem(NewCommand());
+        Expect(_root.Count == start + 1 && _grow.Visibility == Visibility.Visible, "nieuwe plek vullen");
+        Undo(); Undo();
+        Expect(Slots == start && !_dirty && _root.Count == start, "Ongedaan maken haalt de plek weer weg");
+        Redo();
+        Expect(Slots == start + 1 && _dirty, "Opnieuw geeft de plek terug");
+        for (int i = 0; i < 20; i++) { if (Ring.FirstFree(_root, Slots) is >= 0 and var free) Ring.Put(_root, free, new CommandItem { Label = "v", Command = "echo" }); Grow(_root); }
+        Expect(Slots == AppSettings.MaxSlots && _app.Settings.SlotCount == start, "niet verder dan het maximum, en niets in de instellingen voor Opslaan");
+        while (Ring.FirstFree(_root, Slots) is >= 0 and var free) Ring.Put(_root, free, new CommandItem { Label = "v", Command = "echo" });
+        RebuildTree(_root[0]);
+        Expect(_grow.Visibility == Visibility.Collapsed && _growPreview.Visibility == Visibility.Collapsed, "op het maximum geen ＋");
+        PreviewRenderer.SaveWindow(this, Shot("editor-16-vol"));
+        Slots = start;
+        Load(new[] { new CommandItem { Label = "map", Items = Enumerable.Range(0, start).Select(i => new CommandItem { Label = "m" + i, Command = "echo" }).ToList() } });
+        PreviewRenderer.SaveWindow(this, Shot("editor-volle-map"));
+        Grow(_root[0].Items!);
+        Expect(ReferenceEquals(_emptySlot?.Ring, _root[0].Items) && _emptySlot!.Index == start, "plek erbij in een map");
+        Slots = start;
+
+        // Standaardtekst
+        Load(new[] { new CommandItem { Label = "a", Command = "echo a" } });
+        AddItem(NewText());
+        Expect(Problem(_selected!) == "nog geen tekst ingevuld", "lege tekst melden");
+        PreviewRenderer.SaveWindow(this, Shot("editor-tekst-leeg"));
+        var box = _richBox!;
+        box.Selection.Text = "Beste ";
+        box.CaretPosition = box.Document.ContentEnd;
+        RichText.InsertField(box);
+        Expect(box.Selection.Text == "Naam", "naam van het invulveld geselecteerd, niet: " + box.Selection.Text);
+        Expect(_selected!.Command == "Beste {vraag:Naam}" && _selected.Rich == null, "zonder opmaak alleen tekst: " + _selected.Command);
+        EditingCommands.ToggleBold.Execute(null, box);
+        Expect(_selected.Rich?[0].Runs!.Single(r => r.Bold).Text == "Naam", "vet");
+        Undo();
+        Expect(_selected!.Rich == null && _selected.Command == "Beste {vraag:Naam}", "vet ongedaan maken");
+        box = _richBox!;
+        box.CaretPosition = box.Document.ContentEnd;
+        RichText.Insert(box, new() { new() { Runs = new() { new() { Text = " en " }, new() { Text = "vet", Bold = true } } }, new() { List = RichList.Bullet, Runs = new() { new() { Text = "punt 1" } } }, new() { List = RichList.Bullet, Runs = new() { new() { Text = "punt 2" } } } });
+        Expect(_selected.Command!.StartsWith("Beste {vraag:Naam} en vet\n- punt 1\n- punt 2"), "opgemaakte tekst plakken: " + _selected.Command);
+        box.CaretPosition = box.Document.ContentStart;
+        EditingCommands.ToggleNumbering.Execute(null, box);
+        Expect(_selected.Rich![0].List == RichList.Number, "genummerde lijst");
+        Undo();
+        box = _richBox!;
+        box.SelectAll();
+        EditingCommands.AlignCenter.Execute(null, box);
+        Expect(box.Selection.GetPropertyValue(System.Windows.Documents.Block.TextAlignmentProperty) is not TextAlignment.Center, "uitlijnen bestaat niet: " + box.Selection.GetPropertyValue(System.Windows.Documents.Block.TextAlignmentProperty));
+        _selected!.Rich = new()
+        {
+            new() { Runs = new() { new() { Text = "Beste {vraag:Naam}," } } }, new(),
+            new() { Runs = new() { new() { Text = "Je melding is " }, new() { Text = "opgelost", Bold = true }, new() { Text = ". Wil je nog " }, new() { Text = "even", Italic = true }, new() { Text = " het volgende doen?" } } },
+            new() { List = RichList.Number, Runs = new() { new() { Text = "Start je pc opnieuw op." } } }, new() { List = RichList.Number, Runs = new() { new() { Text = "Controleer of je kunt inloggen." } } }, new(),
+            new() { Runs = new() { new() { Text = "Met vriendelijke groet," } } }, new() { Runs = new() { new() { Text = "Servicedesk", Underline = true } } },
+        };
+        _selected.Command = RichText.Plain(_selected.Rich);
+        _nameBox!.Text = "Melding opgelost";
+        Changed(_selected);
+        ShowDetail();
+        PreviewRenderer.SaveWindow(this, Shot("editor-tekst"));
+        Ui.SetTheme(UiTheme.Dark);
+        PreviewRenderer.SaveWindow(this, Shot("editor-tekst-donker"));
+        Ui.SetTheme(UiTheme.Light);
+        _detailTab = 1; ShowDetail();
+        PreviewRenderer.SaveWindow(this, Shot("editor-tekst-uitvoeren"));
+        _selected.Method = PasteMethod.Keyboard; ShowDetail();
+        PreviewRenderer.SaveWindow(this, Shot("editor-tekst-typen"));
+        _detailTab = 0;
+        Load(_app.Commands);
+    }
+
     /// <summary>commands.json is buiten de editor gewijzigd.</summary>
     public void OnExternalChange()
     {
@@ -2224,6 +2518,7 @@ internal sealed class CommandEditorWindow : Window
         if (r == MessageBoxResult.Cancel || (r == MessageBoxResult.Yes && !Save())) e.Cancel = true;
     }
 
-    void Full(List<CommandItem> ring, string advice = "") =>
-        Dialog.Message(this, DialogKind.Info, L.T("Geen plek meer vrij"), L.F($"'{RingName(ring)}' is vol ({Ring.Count(ring)}/{Slots} knoppen).{advice}"));
+    void Full(List<CommandItem> ring) =>
+        Dialog.Message(this, DialogKind.Info, L.T("Geen plek meer vrij"), L.F($"'{RingName(ring)}' is vol ({Ring.Count(ring)}/{Slots} knoppen).") +
+            (CanGrow(ring) ? L.T(" Klik op ＋ Plek toevoegen, of zet knoppen in een map.") : L.T(" Meer plekken kan niet: zet knoppen in een map.")));
 }

@@ -1,5 +1,16 @@
 # Novedades
 
+## 1.21 (28-12-2026)
+
+**Nuevo**
+
+- **Texto predefinido**: un nuevo tipo de botón para respuestas fijas, con un cuadro de texto grande, negrita, cursiva, subrayado, listas y campos para rellenar.
+- Si la rueda está llena, **＋ Añadir un hueco** en el editor de comandos añade uno, hasta 16. También se aplica a todas las carpetas.
+
+**Cambiado**
+
+- La opción RDP /admin menciona ahora también su antiguo nombre, /console.
+
 ## 1.20 (27-12-2026)
 
 **Nuevo**

@@ -1,5 +1,16 @@
 # What's new?
 
+## 1.21 (28-12-2026)
+
+**New**
+
+- **Canned text**: a new kind of button for standard replies, with a large text box, bold, italic, underline, lists and fill-in fields.
+- When the wheel is full, **＋ Add a slot** in the command editor adds one, up to 16. This applies to all folders too.
+
+**Changed**
+
+- The RDP option /admin now also mentions its old name, /console.
+
 ## 1.20 (27-12-2026)
 
 **New**

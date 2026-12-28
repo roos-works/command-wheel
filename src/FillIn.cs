@@ -19,6 +19,9 @@ internal static class FillIn
 
     public static bool Has(string? command) => command != null && Pattern.IsMatch(command);
 
+    /// <summary>Waar de velden in de tekst staan.</summary>
+    public static IEnumerable<(int Start, int Length, string Name)> Places(string text) => Pattern.Matches(text).Select(m => (m.Index, m.Length, NameOf(m)));
+
     /// <summary>De velden in volgorde van voorkomen, elke naam één keer.</summary>
     public static List<(string Name, string Default)> Fields(string command) => Pattern.Matches(command)
         .GroupBy(NameOf, StringComparer.OrdinalIgnoreCase)
@@ -104,8 +107,17 @@ internal sealed class FillInWindow : Window
         Ok.IsEnabled = Boxes.All(b => b.Box.Text.Trim().Length > 0);
     }
 
-    /// <summary>Geeft het ingevulde command terug, of null bij annuleren.</summary>
-    public static string? Ask(CommandItem item)
+    /// <summary>Een kopie van de knop met de ingevulde waarden, ook in de opmaak van een standaardtekst.</summary>
+    internal static CommandItem Fill(CommandItem item, string filled, Func<string, string?> value)
+    {
+        var copy = item.DeepClone();
+        copy.FillText = filled;
+        if (copy.Rich != null) copy.Rich = RichText.Fill(copy.Rich, value);
+        return copy;
+    }
+
+    /// <summary>Geeft een ingevulde kopie van de knop terug, of null bij annuleren.</summary>
+    public static CommandItem? Ask(CommandItem item)
     {
         var w = new FillInWindow(item);
         w.Loaded += (_, _) =>
@@ -114,6 +126,6 @@ internal sealed class FillInWindow : Window
             w.Boxes[0].Box.Focus();
         };
         w.ShowDialog();
-        return w.Result;
+        return w.Result == null ? null : Fill(item, w.Result, w.Value);
     }
 }

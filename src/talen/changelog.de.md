@@ -1,5 +1,16 @@
 # Neuigkeiten
 
+## 1.21 (28-12-2026)
+
+**Neu**
+
+- **Textbaustein**: eine neue Art Schaltfläche für Standardantworten, mit großem Textfeld, Fett, Kursiv, Unterstrichen, Listen und Eingabefeldern.
+- Ist das Rad voll, fügt **＋ Platz hinzufügen** im Befehlseditor einen Platz hinzu, bis zu 16. Das gilt auch für alle Ordner.
+
+**Geändert**
+
+- Bei der RDP-Option /admin steht jetzt auch der alte Name /console.
+
 ## 1.20 (27-12-2026)
 
 **Neu**

@@ -405,6 +405,18 @@ internal sealed class WheelControl : FrameworkElement
                 if (it.Enter ?? _pressEnterDefault)
                     lines.Add(Text(L.T("⏎ voert direct uit"), _family, _s.FontSize * 0.78, t.SubText, FontWeights.Normal, w));
             }
+            else if (it.IsText)
+            {
+                if (_s.ShowCommandPreview && !string.IsNullOrWhiteSpace(it.Command))
+                {
+                    string shown = FillIn.Show(it.Command.Length > 300 ? it.Command[..300] : it.Command);
+                    lines.Add(Text(string.Join("\n", shown.Split('\n', StringSplitOptions.RemoveEmptyEntries)), _family, _s.FontSize * 0.85, t.SubText, FontWeights.Normal, w, Query == null ? 3 : 1));
+                }
+                else if (!string.IsNullOrWhiteSpace(it.Description))
+                    lines.Add(Text(it.Description!, _family, _s.FontSize * 0.85, t.SubText, FontWeights.Normal, w, 2));
+                if (it.PressesEnter(_pressEnterDefault))
+                    lines.Add(Text(L.T("⏎ drukt daarna op Enter"), _family, _s.FontSize * 0.78, t.SubText, FontWeights.Normal, w));
+            }
             else if (it.IsOpener)
             {
                 if (_s.ShowCommandPreview)

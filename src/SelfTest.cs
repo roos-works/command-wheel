@@ -96,6 +96,41 @@ internal static class SelfTest
         }
         finally { InputSender.TestSink = null; }
 
+        // ---- Standaardteksten
+        static RichRun R(string t, bool b = false, bool i = false, bool u = false) => new() { Text = t, Bold = b, Italic = i, Underline = u };
+        static RichParagraph P(RichList? l, params RichRun[] r) => new() { List = l, Runs = r.ToList() };
+        static string J(object? o) => JsonSerializer.Serialize(o, ConfigStore.Json);
+        var rich = new List<RichParagraph>
+        {
+            P(null, R("Beste "), R("{vraag:", b: true), R("Naam} é<&", b: true, i: true)), P(null), P(null, R("regel 1\nregel 2", u: true)),
+            P(RichList.Bullet, R("a")), P(RichList.Bullet, R("b")), P(RichList.Number, R("een")), P(RichList.Number, R("twee")), P(null, R("Groet 😀")),
+        };
+        Check("Tekst zonder opmaak klopt", RichText.Plain(rich) == "Beste {vraag:Naam} é<&\n\nregel 1\nregel 2\n- a\n- b\n1. een\n2. twee\nGroet 😀", RichText.Plain(rich));
+        Check("Tekstvak geeft dezelfde opmaak terug", J(RichText.FromDocument(RichText.ToDocument(rich))) == J(RichText.Clean(rich)), J(RichText.FromDocument(RichText.ToDocument(rich))));
+        var filled = RichText.Fill(rich, _ => "Jan");
+        Check("Invulveld dat half vet is wordt goed ingevuld", J(filled[0].Runs) == J(new[] { R("Beste "), R("Jan", b: true), R(" é<&", b: true, i: true) }), J(filled[0].Runs));
+        string html = RichText.Html(filled);
+        Check("HTML met opmaak, veilig gecodeerd", html.StartsWith("<p style=\"margin:0\">Beste <b>Jan</b><b><i> &#233;&lt;&amp;</i></b></p><p style=\"margin:0\">&nbsp;</p>") &&
+            html.Contains("<u>regel 1<br>regel 2</u>") && html.Contains("<ul><li>a</li><li>b</li></ul><ol><li>een</li><li>twee</li></ol>"), html);
+        string clip = RichText.ClipboardHtml("é😀<b>x</b>");
+        byte[] bytes = Encoding.UTF8.GetBytes(clip);
+        int Offset(string key) => int.Parse(clip.Substring(clip.IndexOf(key + ":", StringComparison.Ordinal) + key.Length + 1, 10));
+        Check("Klembord-HTML wijst de juiste bytes aan", Encoding.UTF8.GetString(bytes[Offset("StartFragment")..Offset("EndFragment")]) == "é😀<b>x</b>" &&
+            Encoding.UTF8.GetString(bytes[Offset("StartHTML")..Offset("EndHTML")]).StartsWith("<html>") && Offset("EndHTML") == bytes.Length, clip);
+        var canned = new CommandItem { Label = "Groet", Action = CommandItem.TextAction, Rich = rich, Command = RichText.Plain(rich) };
+        var data = RichText.ClipboardData(canned);
+        Check("Klembord krijgt tekst en HTML", data.GetText().Contains("- a\r\n- b") && data.GetDataPresent(System.Windows.DataFormats.Html));
+        Check("Zonder opmaak alleen gewone tekst", !RichText.ClipboardData(new CommandItem { Action = CommandItem.TextAction, Command = "x" }).GetDataPresent(System.Windows.DataFormats.Html));
+        Check("Standaardtekst: klembord, geen Enter en geen rechtsklik", canned.UseMethod(PasteMethod.Type) == PasteMethod.Clipboard && !canned.PressesEnter(true) && !canned.CanRightClick && canned.IsExecutable);
+        Check("Een command volgt de instellingen", new CommandItem { Command = "x" } is var c && c.UseMethod(PasteMethod.Type) == PasteMethod.Type && c.PressesEnter(true) && c.CanRightClick);
+        string set = outFile + ".json";
+        ConfigStore.ExportCommands(set, new() { canned });
+        File.WriteAllText(set, File.ReadAllText(set).Replace("\"command\": \"Beste", "\"command\": \"Iets anders"));
+        Check("Een aangepast bestand kan geen andere tekst tonen dan het plakt", ConfigStore.ParseCommandsFile(set)[0] is var read && read.Command == canned.Command && J(read.Rich) == J(RichText.Clean(rich)), read.Command ?? "");
+        File.Delete(set);
+        var opened = RichText.FromRtf(@"{\rtf1\ansi{\fonttbl{\f0 Arial;}}{\colortbl;\red255\green0\blue0;}\pard\f0\fs40\cf1 rood \b vet\b0\par}");
+        Check("Plakken met opmaak: alleen wat we kennen blijft over", opened?[0].Runs is { Count: 2 } two && two[0].Text == "rood " && two[1] is { Text: "vet", Bold: true }, J(opened));
+
         // ---- Echte hook (F24)
         using (var real = new TypingGuard(new Hotkey(ModifierKeys.None, Key.F24)))
         {
