@@ -344,9 +344,8 @@ internal sealed class GuideWindow : Window
             (L.T("Verwijderen", "programma"), L.T("Via Instellingen › Algemeen of via Windows › Geïnstalleerde apps. Je kunt je instellingen bewaren.")),
             (L.T("Programma"), @"%LOCALAPPDATA%\Programs\Roos Works Command Wheel"),
             (L.T("Instellingen, commands en back-ups"), L.T(@"%APPDATA%\Roos Works Command Wheel, te openen met Settings Folder.")),
-            (L.T("Netwerkverkeer"), Updater.Enabled ? L.T("Alleen de updatecontrole en downloads, via https. Er worden geen gegevens verstuurd.")
-                : L.T("Geen: de app maakt zelf geen verbinding met internet.")),
-            (L.T("Meer informatie"), L.T("What's new? toont de wijzigingen per versie. Versie en licentie staan bij About in het systeemvakmenu.")),
+            (L.T("Netwerkverkeer"), L.T("Updatecontrole, downloads en gebruiksberichten, via https. Wat er in een bericht staat, lees je bij About.")),
+            (L.T("Meer informatie"), L.T("What's new? toont de wijzigingen per versie. Versie, licentie en Fout melden staan bij About.")),
             (L.T("Taal"), L.F($"{L.Languages.Select(l => L.BaseOf(l.Code)).Distinct().Count()} talen, bij Instellingen › Algemeen. Kan ook de taal van Windows volgen."))),
     };
 

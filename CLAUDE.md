@@ -142,7 +142,7 @@ gegevens of wachtwoorden in.
 Wat de app doet:
 
 1. 20 seconden na het starten en daarna elke 24 uur `version.json` ophalen (zonder verbinding: na een kwartier opnieuw). Handmatig kan
-   via Instellingen en About. Er wordt niets verstuurd en er is geen token nodig.
+   via Instellingen en About. Hierbij wordt niets verstuurd (gebruiksberichten staan hier los van) en er is geen token nodig.
 2. Is `version` hoger dan de eigen versie, dan vraagt `UpdateWindow` of de gebruiker wil bijwerken en toont het de punten in de taal van de app
    (`notesByLanguage`; versies tot en met 1.19.0 tonen altijd het Nederlandse `notes`). "Niet meer vragen"
    slaat alleen die versie over (`updates.json` in de instellingenmap).
@@ -161,6 +161,21 @@ Let op:
   ongeveer 5 minuten voor een update zichtbaar is.
 - Wie in de repo kan schrijven, kan software bij alle gebruikers installeren: tweestapsverificatie op het account aanzetten.
 - Git en `gh` zijn aangemeld als `roos-works`. De repo gebruikt het noreply-adres van GitHub; laat dat zo.
+## Gebruiksberichten en foutmeldingen
+
+De ontvanger is van roos-works.com. De regels en velden staan in `C:\Claude Files\Roos Works website\docs\App reporting.md`; lees die voor je hier iets
+wijzigt. Bericht bij elke start en elke 24 uur (`UsageReporting.cs`), foutmelding via Instellingen en About (`BugReportWindow.cs`).
+`RoosWorksReporting.cs` bevat niets van deze app, zodat een volgende app het kan gebruiken: laat dat zo.
+
+- Sinds 1.22. Een release gebruikt het echte adres (`https://api.roos-works.com`), een Debug-build het testadres. Nooit andersom, en stuur nooit
+  testberichten naar het echte adres: die tellen mee in de cijfers. Met `COMMANDWIEL_TEST_ROOT` stuurt de app alleen naar een ontvanger op deze pc.
+- De eigenaar test de release-exe voor publicatie: uitgegeven exemplaren blijven versturen tot de gebruiker bijwerkt.
+- Verstuur alleen de afgesproken velden. Het installatienummer staat apart in `installation.json`: nooit in de instellingen of een export, en niet bij
+  een foutmelding. Verwijderen van de app wist het altijd.
+- De uitleg staat onder de licentie (keuze van de eigenaar); de kop van het venster verwijst ernaar. Er gaat niets weg voor het akkoord. Wijzigt de uitleg in `UsageReporting.Source`, dan vraagt de app iedereen opnieuw om akkoord. Noem de berichten niet "anoniem".
+- Testen: `dotnet publish -c Debug -o <tijdelijke map>` (nooit naar `app`), dan `--selftest-reporting <bestand>` (met `COMMANDWIEL_TEST_ROOT`) en
+  `src\tools\test-reporting.ps1 -Exe <exe>`. Draai beide ook met de release-exe. `--live` achter `--selftest-reporting` stuurt één bericht en één
+  foutmelding naar het testadres (alleen Debug). `--render` duurt met een Debug-build ruim een minuut.
 ## Licentie
 
 Sinds 1.19: GNU GPL versie 3 (GPL-3.0-only), rechthebbende Roos Works. `LICENSE.txt` is de letterlijke officiële tekst en de exe bouwt hem in:

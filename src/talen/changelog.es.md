@@ -1,5 +1,15 @@
 # Novedades
 
+## 1.22.1 (28-12-2026)
+
+**Nuevo**
+
+- **Informar de un error**: envía un informe de error a Roos Works desde Configuración o Acerca de. Antes ves exactamente qué se envía.
+
+**Cambiado**
+
+- La aplicación envía al iniciarse y después cada 24 horas un pequeño **informe de uso** a Roos Works: la versión de la aplicación y de Windows y un número aleatorio. La explicación está junto a la licencia y primero la aceptas.
+
 ## 1.21 (28-12-2026)
 
 **Nuevo**

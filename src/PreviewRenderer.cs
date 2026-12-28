@@ -125,6 +125,16 @@ internal static class PreviewRenderer
         var again = new LicenseWindow(ask: true, again: true) { WindowStartupLocation = WindowStartupLocation.Manual };
         ShowOffscreen(again);
         SaveWindow(again, Path.Combine(outDir, "licentie-opnieuw.png"));
+        foreach (var (name, make) in ReportingWindows())
+        {
+            var w = make();
+            ShowOffscreen(w);
+            SaveWindow(w, Path.Combine(outDir, name + ".png"));
+            Ui.SetTheme(UiTheme.Dark);
+            SaveWindow(w, Path.Combine(outDir, name + "-donker.png"));
+            Ui.SetTheme(UiTheme.Light);
+            w.Close();
+        }
         var guide = new GuideWindow(app.Settings);
         ShowOffscreen(guide);
         guide.TestPages(outDir, "");
@@ -140,6 +150,8 @@ internal static class PreviewRenderer
         string state = Path.Combine(outDir, "license-test.json"), terms = LicenseWindow.LicenseText;
         void Expect(bool ok, string what) { if (!ok) throw new InvalidOperationException(what); }
         Expect(!LicenseAcceptance.IsAccepted(LicenseAcceptance.Load(state), terms), "Eerste keer moet om akkoord gevraagd worden");
+        File.WriteAllText(state, $"{{\"sha256\":\"{LicenseAcceptance.Hash(terms)}\",\"round\":{LicenseAcceptance.Round}}}");
+        Expect(!LicenseAcceptance.IsAccepted(LicenseAcceptance.Load(state), terms), "Akkoord van voor 1.22 zonder uitleg over berichten: opnieuw vragen");
         LicenseAcceptance.Save(terms, state);
         Expect(LicenseAcceptance.IsAccepted(LicenseAcceptance.Load(state), terms), "Na akkoord niet opnieuw vragen");
         Expect(LicenseAcceptance.IsAccepted(LicenseAcceptance.Load(state), terms.Replace("\n", "\r\n")), "Andere regeleinden zijn geen wijziging");
@@ -191,6 +203,18 @@ internal static class PreviewRenderer
         return 0;
     }
 
+    static (string, Func<Window>)[] ReportingWindows() => new (string, Func<Window>)[]
+    {
+        ("licentie-gebruiksberichten", () => new LicenseWindow(ask: true, reporting: true) { WindowStartupLocation = WindowStartupLocation.Manual }),
+        ("licentie-onderaan", () =>
+        {
+            var w = new LicenseWindow { WindowStartupLocation = WindowStartupLocation.Manual };
+            w.Loaded += (_, _) => w.ScrollToEnd();
+            return w;
+        }),
+        ("fout-melden", () => new BugReportWindow { WindowStartupLocation = WindowStartupLocation.Manual }),
+    };
+
     /// <summary>"--render-language &lt;map&gt; &lt;taalcode&gt;": alle vensters in een andere taal, om te zien of de teksten passen.</summary>
     public static int RenderLanguage(string outDir, string code)
     {
@@ -224,7 +248,7 @@ internal static class PreviewRenderer
             ("rdp-csv", () => TestCsvWindow(outDir)),
             ("invulvelden", () => new FillInWindow(new CommandItem { Label = "ping", Command = "ping {vraag:Server}" })),
             ("back-ups", () => new BackupWindow(new() { new("", DateTime.Now, items), new("", DateTime.Now.AddDays(-9), items.GetRange(0, 1)) })),
-        })
+        }.Concat(ReportingWindows()))
         {
             var w = make();
             ShowOffscreen(w);

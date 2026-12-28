@@ -26,7 +26,7 @@ internal sealed class UpdateManifest
 internal sealed record UpdateInfo(Version Version, string File, string Sha256, IReadOnlyList<string> Notes);
 
 /// <summary>
-/// Kijkt op de updateserver of er een nieuwere versie is en downloadt die. Er worden geen gegevens verstuurd;
+/// Kijkt op de updateserver of er een nieuwere versie is en downloadt die. Daarbij worden geen gegevens verstuurd;
 /// het zijn gewone downloads via https. Installeren doet de nieuwe versie zelf ("--apply-update").
 /// </summary>
 internal static class Updater

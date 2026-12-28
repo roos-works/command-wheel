@@ -1,5 +1,15 @@
 # Neuigkeiten
 
+## 1.22.1 (28-12-2026)
+
+**Neu**
+
+- **Fehler melden**: Unter Einstellungen oder Über senden Sie einen Fehlerbericht an Roos Works. Sie sehen vorher genau, was mitgesendet wird.
+
+**Geändert**
+
+- Die App sendet beim Start und danach alle 24 Stunden eine kleine **Nutzungsmeldung** an Roos Works: die Version der App und von Windows und eine zufällige Nummer. Die Erklärung steht bei der Lizenz, und Sie stimmen zuerst zu.
+
 ## 1.21 (28-12-2026)
 
 **Neu**

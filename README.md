@@ -6,7 +6,7 @@ plakken of te typen, een standaardtekst te plakken, een website te openen, een p
 *A radial menu for Windows: press a hotkey to paste commands or canned text, open websites, start programs or connect to servers over RDP. The app is available in English, German, French, Spanish and Dutch.*
 
 <!-- download -->
-**[Download Roos Works Command Wheel 1.21.0](https://github.com/roos-works/command-wheel/raw/main/updates/Roos-Works-Command-Wheel-1.21.0.exe)**
+**[Download Roos Works Command Wheel 1.22.1](https://github.com/roos-works/command-wheel/raw/main/updates/Roos-Works-Command-Wheel-1.22.1.exe)**
 
 ## Installeren
 
@@ -23,6 +23,16 @@ De app kijkt na het opstarten en daarna elke 24 uur in deze repo of er een nieuw
 of je wilt bijwerken.
 
 Wat er per versie verandert staat in [CHANGELOG.md](CHANGELOG.md).
+
+## Gebruiksberichten
+
+Vanaf versie 1.22 stuurt de app bij het starten en daarna elke 24 uur een klein bericht naar Roos Works (roos-works.com): de naam en versie
+van de app, de naam en versie van Windows en een willekeurig nummer van de installatie. Zo is te zien hoeveel installaties actief zijn en welke
+versies in gebruik zijn. Er staat geen naam, computernaam of iets over je gebruik in. Dit kan niet uit. De app toont de volledige uitleg bij de
+licentie, voordat het eerste bericht weggaat. Een foutmelding (via Instellingen of About) wordt alleen verstuurd als je zelf op Versturen drukt.
+
+*From version 1.22 the app sends a small usage report at start and every 24 hours: app and Windows version and a random installation number.
+It can't be turned off; the app explains it before the first report is sent.*
 
 ## Licentie
 

@@ -1,5 +1,15 @@
 # Nouveautés
 
+## 1.22.1 (28-12-2026)
+
+**Nouveau**
+
+- **Signaler un bug** : envoyez un rapport de bug à Roos Works depuis Paramètres ou À propos. Vous voyez avant l'envoi exactement ce qui est joint.
+
+**Modifié**
+
+- L'application envoie au démarrage, puis toutes les 24 heures, un petit **rapport d'utilisation** à Roos Works : la version de l'application et de Windows, et un numéro aléatoire. L'explication figure avec la licence et vous l'acceptez d'abord.
+
 ## 1.21 (28-12-2026)
 
 **Nouveau**

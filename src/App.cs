@@ -92,6 +92,16 @@ internal sealed class App : Application
         {
             // tools\test-license.ps1: tot hier komt alleen wie akkoord is. Niet echt starten, dat raakt sneltoetsen en autostart.
             System.IO.File.WriteAllText(Path.Combine(Setup.TestRoot!, "gestart.txt"), Setup.CurrentVersionText);
+            // tools\test-reporting.ps1: berichten naar een ontvanger op deze pc, om te zien wat er bij het starten verstuurd wordt.
+            if (Environment.GetEnvironmentVariable("COMMANDWIEL_TEST_REPORT_URL") is { Length: > 0 } url && new Uri(url).IsLoopback)
+            {
+                RoosWorksReporting.Address = new Uri(url);
+                UsageReporting.Start();
+                var wait = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+                wait.Tick += (_, _) => Shutdown();
+                wait.Start();
+                return;
+            }
             Shutdown();
             return;
         }
@@ -138,6 +148,7 @@ internal sealed class App : Application
         RegisterCommandHotkeys(notify: true);
         WatchCommandsFile();
         StartUpdateChecks();
+        UsageReporting.Start(); // hier is altijd al akkoord gegeven
     }
 
     // ---- Updates ---------------------------------------------------------------------------
@@ -205,6 +216,7 @@ internal sealed class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         if (_previewOnly) { base.OnExit(e); return; }
+        UsageReporting.Stop();
         _updateTimer?.Stop();
         _watcher?.Dispose();
         _hotkeys?.Dispose();

@@ -1,5 +1,4 @@
 {
-  "Licentievoorwaarden bekijken": "View license terms",
   "Typen geannuleerd": "Typing canceled",
   "dddd d MMMM yyyy": "dddd, MMMM d, yyyy",
   "Klik op een knop om hem te bewerken, op een lege plek om er iets neer te zetten, of in het midden om een map omhoog te gaan.": "Click a button to edit it, an empty slot to put something there, or the center to go up one folder.",
@@ -7,7 +6,7 @@
   "Midden": "Center",
   "Uiterlijk en gedrag": "Appearance and behavior",
   "{0} stijlen; Neon heeft {1} kleuren. Ook lettertype, grootte en dekking zijn in te stellen.": "{0} styles; Neon has {1} colors. Font, size and opacity can be set too.",
-  "What's new? toont de wijzigingen per versie. Versie en licentie staan bij About in het systeemvakmenu.": "What's new? shows the changes per version. Version and license are under About in the system tray menu.",
+  "What's new? toont de wijzigingen per versie. Versie, licentie en Fout melden staan bij About.": "What's new? shows the changes per version. Version, license and Report a bug: see About.",
   "Roos Works Command Wheel – Licentie": "Roos Works Command Wheel – License",
   "Vrije software: gebruiken, aanpassen en delen mag onder deze licentie, zonder garantie. De tekst is Engels.\n© 2026 Roos Works · broncode: github.com/roos-works/command-wheel": "Free software: you may use, change and share it under this license, without warranty.\n© 2026 Roos Works · source code: github.com/roos-works/command-wheel",
   "De licentie is nu de GPL 3.0. Ga akkoord om Roos Works Command Wheel te blijven gebruiken. De tekst is Engels.": "The license is now the GPL 3.0. Accept it to keep using Roos Works Command Wheel.",
@@ -28,5 +27,7 @@
   "Klik in het midden of rechts om terug te gaan": "Click the center or right-click to go back",
   "Met {vraag:Naam} vraagt de app eerst om die waarde, bijvoorbeeld Beste {vraag:Naam}. Lettertype en kleur volgen het programma waarin je plakt.": "With {vraag:Naam} the app asks for that value first, for example Dear {vraag:Name}. Font and color follow the program you paste into.",
   "Voorheen /console. Verbindt ook als een RDS-server geen licentie of sessie meer vrij heeft.": "Formerly /console. Also connects when an RDS server has no free license or session left.",
-  "Lettertype en kleur volgen het programma waarin je plakt.": "Font and color follow the program you paste into."
+  "Lettertype en kleur volgen het programma waarin je plakt.": "Font and color follow the program you paste into.",
+  "Licentie en gebruiksberichten": "License and usage reporting",
+  "Licentie en gebruiksberichten bekijken": "View license and usage reporting"
 }

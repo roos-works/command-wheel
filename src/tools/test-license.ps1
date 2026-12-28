@@ -23,7 +23,7 @@ function Wait-Outcome($button) {
         $ours = @(Get-Ours)
         foreach ($p in $ours) {
             $p.Refresh()
-            if ($p.MainWindowTitle -notmatch 'Licentie|Licence') { continue }
+            if ($p.MainWindowTitle -notmatch 'Licentie|Licence|License') { continue }
             $w = $A::FromHandle($p.MainWindowHandle)
             $b = $button | ForEach-Object { Find-Named $w 'Descendants' $_ } | Select-Object -First 1
             if (-not $b) { continue }

@@ -195,6 +195,7 @@ internal static class Setup
         if (!IsTestMode) StartupHelper.Remove();
         try { Registry.CurrentUser.DeleteSubKeyTree(UninstallKey, false); } catch { }
 
+        UsageReporting.DeleteInstallId(); // ook als de instellingen blijven
         if (!keepSettings && !IsTestMode)
         {
             try { Directory.Delete(ConfigStore.Dir, recursive: true); } catch { }

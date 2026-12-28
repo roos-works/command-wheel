@@ -1,5 +1,15 @@
 # What's new?
 
+## 1.22.1 (28-12-2026)
+
+**Nieuw**
+
+- **Fout melden**: via Instellingen of About stuur je een foutmelding naar Roos Works. Je ziet vooraf precies wat er wordt meegestuurd.
+
+**Gewijzigd**
+
+- De app stuurt bij het starten en daarna elke 24 uur een klein **gebruiksbericht** naar Roos Works: de versie van de app en van Windows en een willekeurig nummer. De uitleg staat bij de licentie en je gaat er eerst mee akkoord.
+
 ## 1.21 (28-12-2026)
 
 **Nieuw**

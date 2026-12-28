@@ -56,7 +56,11 @@ internal sealed class SettingsWindow : Window
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition());
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        root.Children.Add(Ui.PageHeader(L.T("Instellingen"), L.T("Pas de sneltoets, het uiterlijk en het plakgedrag van Roos Works Command Wheel aan.")));
+        // Eigen kolom voor de knoppen: een lange tekst breekt dan af in plaats van eronder door te lopen.
+        var header = new Grid();
+        header.ColumnDefinitions.Add(new ColumnDefinition());
+        header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        header.Children.Add(Ui.PageHeader(L.T("Instellingen"), L.T("Pas de sneltoets, het uiterlijk en het plakgedrag van Roos Works Command Wheel aan.")));
 
         var top = new StackPanel
         {
@@ -77,7 +81,13 @@ internal sealed class SettingsWindow : Window
         top.Children.Add(news);
         top.Children.Add(guide);
         top.Children.Add(folder);
-        root.Children.Add(top);
+        var report = Ui.Btn(L.T("Fout melden…"), "", "🐞");
+        report.Margin = new Thickness(8, 0, 0, 0);
+        report.Click += (_, _) => new BugReportWindow { Owner = this }.ShowDialog();
+        top.Children.Add(report);
+        Grid.SetColumn(top, 1);
+        header.Children.Add(top);
+        root.Children.Add(header);
 
         var body = new Grid { Margin = new Thickness(24, 0, 24, 0) };
         body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(520) });

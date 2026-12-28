@@ -1,5 +1,15 @@
 # What's new?
 
+## 1.22.1 (28-12-2026)
+
+**New**
+
+- **Report a bug**: send a bug report to Roos Works from Settings or About. You see exactly what is sent along beforehand.
+
+**Changed**
+
+- The app sends a small **usage report** to Roos Works when it starts and then every 24 hours: the version of the app and of Windows, and a random number. It is explained next to the licence, and you accept it first.
+
 ## 1.21 (28-12-2026)
 
 **New**

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 
 namespace CommandWiel;
 
@@ -50,6 +51,8 @@ internal static class Program
 
         if (args.Length >= 2 && args[0] == "--selftest-update")
             return System.Threading.Tasks.Task.Run(() => UpdateSelfTest.RunAsync(args[1])).GetAwaiter().GetResult();
+
+        if (args.Length >= 2 && args[0] == "--selftest-reporting" && Setup.IsTestMode) return ReportingSelfTest.Run(args[1], live: args.Contains("--live"));
 
         if (args.Length >= 1 && args[0] == "--selftest-setup" && Setup.IsTestMode)
             return SetupSelfTest.Run();

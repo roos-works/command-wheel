@@ -46,7 +46,13 @@ internal sealed class AboutWindow : Window
         card.Children.Add(result);
         if (Updater.Enabled) body.Children.Add(Ui.Card(card, new Thickness(0)));
 
-        var link = new Hyperlink(new Run(L.T("Licentievoorwaarden bekijken"))) { Foreground = Ui.Accent };
+        var report = Ui.Btn(L.T("Fout melden…"));
+        report.HorizontalAlignment = HorizontalAlignment.Center;
+        report.Margin = new Thickness(0, 14, 0, 0);
+        report.Click += (_, _) => new BugReportWindow { Owner = this }.ShowDialog();
+        body.Children.Add(report);
+
+        var link = new Hyperlink(new Run(L.T("Licentie en gebruiksberichten bekijken"))) { Foreground = Ui.Accent };
         link.Click += (_, _) => LicenseWindow.Show(this);
         body.Children.Add(new TextBlock(link) { HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 16, 0, 0) });
         body.Children.Add(new TextBlock

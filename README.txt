@@ -1,6 +1,6 @@
 ROOS WORKS COMMAND WHEEL
 ========================
-Versie : 1.21.0
+Versie : 1.22.1
 Datum  : 28-12-2026
 
 Radiaal selectiewiel (zoals een wapenwiel in games) dat op de achtergrond draait.
@@ -9,13 +9,15 @@ laatst actieve venster, of op een plek die je aanklikt. Een knop kan ook een vas
 een website openen, een programma starten of via RDP met een server verbinden.
 
 
-WIJZIGINGEN IN DEZE VERSIE (1.21.0, Windows)
+WIJZIGINGEN IN DEZE VERSIE (1.22.1, Windows)
 --------------------------------------------
-- Standaardteksten: knoppen voor vaste antwoorden, met een groot tekstvak en opmaak.
-- Een plek toevoegen met ＋ in de command-editor als het wiel vol is.
+- Fout melden: via Instellingen of About stuur je een foutmelding naar Roos Works.
+- Gebruiksberichten: de app meldt bij het starten en elke 24 uur zijn versie, de versie van
+  Windows en een willekeurig installatienummer aan Roos Works. De uitleg staat bij de licentie.
 
 VERSIEGESCHIEDENIS
 ------------------
+1.22.1 28-12-2026 Gebruiksberichten en fout melden.
 1.21.0 28-12-2026 Standaardteksten met opmaak, plek toevoegen in de command-editor.
 1.20.0 27-12-2026 RDP-knoppen, servers uit CSV, Brits en Amerikaans Engels.
 1.19.1 27-12-2026 "What's new?" en updatemelding in de taal van de app.
@@ -77,7 +79,7 @@ app\Roos Works Command Wheel.exe  Het gebouwde programma (niet in Git).
 README.md                         Voorpagina op GitHub, met de downloadlink.
 updates\                          Wat de app ophaalt: version.json en de nieuwste exe.
 
-src\RoosWorksCommandWheel.csproj        Projectbestand (.NET 8, WPF), versie 1.21.0, single-file.
+src\RoosWorksCommandWheel.csproj        Projectbestand (.NET 8, WPF), versie 1.22.1, single-file.
 src\app.manifest                  DPI-instellingen en uitvoerniveau.
 src\wheel.ico                     Programma-icoon.
 src\Program.cs                    Startpunt.
@@ -124,6 +126,10 @@ src\TerminalSelfTest.cs           Ontwikkelhulp: "--selftest-terminal <bestand>"
 src\Updater.cs                    Zoekt, downloadt en controleert updates.
 src\UpdateWindow.cs               Vraag om bij te werken, met "Niet meer vragen".
 src\UpdateSelfTest.cs             Ontwikkelhulp: "--selftest-update <bestand>".
+src\RoosWorksReporting.cs         Verstuurt gebruiksberichten en foutmeldingen.
+src\UsageReporting.cs             Uitleg, installatienummer en naam van Windows voor die berichten.
+src\BugReportWindow.cs            Venster "Fout melden".
+src\ReportingSelfTest.cs          Ontwikkelhulp: "--selftest-reporting <bestand>" (testmap).
 src\TypingGuard.cs                annuleer-sneltoets tijdens het typen.
 src\SelfTest.cs                   ontwikkelhulp, "--selftest <bestand>" test typen/annuleren.
 src\ClickTargetPicker.cs          "Klik om te plakken" (kruisdraden-overlay).
@@ -139,6 +145,7 @@ src\PreviewRenderer.cs            Ontwikkelhulp: "--render <map>" maakt PNG's,
 src\tools\talen\                  Controleert vertalingen en maakt of leest een nakijklijst (TXT of Excel).
 src\tools\publish-update.ps1      Zet een nieuwe versie klaar in de map updates.
 src\tools\test-license.ps1        Test de licentievraag met de echte vensters (testmap).
+src\tools\test-reporting.ps1      Test wanneer er berichten gaan, met de echte vensters (testmap).
 src\tools\make-icon.ps1           Maakt wheel.ico opnieuw aan.
 
 Programma    : %LOCALAPPDATA%\Programs\Roos Works Command Wheel

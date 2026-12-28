@@ -23,7 +23,8 @@ internal sealed class LicenseWindow : Window
 
     /// <param name="ask">Om akkoord vragen (DialogResult true/false) in plaats van alleen tonen.</param>
     /// <param name="again">Eerder akkoord met dezelfde tekst, maar iedereen moet het opnieuw geven (zie LicenseAcceptance.Round).</param>
-    public LicenseWindow(bool ask = false, bool changed = false, bool again = false)
+    /// <param name="reporting">Al akkoord met de licentie, maar nog niet met de uitleg over gebruiksberichten.</param>
+    public LicenseWindow(bool ask = false, bool changed = false, bool again = false, bool reporting = false)
     {
         Ui.StyleWindow(this);
         Title = L.T("Roos Works Command Wheel – Licentie");
@@ -31,9 +32,14 @@ internal sealed class LicenseWindow : Window
         WindowStartupLocation = ask ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner;
         ShowInTaskbar = ask;
 
-        // De eerste alinea is de titel van de licentie zelf; die staat al boven aan het venster.
         var text = new StackPanel();
+        TextBlock Heading(string title, double top) => new() { Text = title, FontSize = 16, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, top, 0, 8) };
+        // De eerste alinea is de titel van de licentie zelf; die staat al in het kopje.
+        text.Children.Add(Heading("GNU General Public License 3.0", 0));
         foreach (var p in LicenseText.Split("\n\n").Select(p => p.Trim()).Where(p => p.Length > 0).Skip(1)) text.Children.Add(Paragraph(p));
+        // Een eigen stuk onder de licentie: de licentietekst zelf mag niet veranderen. De kop van het venster verwijst ernaar.
+        text.Children.Add(Heading(L.T("Gebruiksberichten"), 14));
+        foreach (var p in UsageReporting.Paragraphs) text.Children.Add(new TextBlock { Text = p, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10), LineHeight = 19 });
 
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(24, 12, 24, 18) };
         Button Add(string label, string style, Action click)
@@ -59,16 +65,17 @@ internal sealed class LicenseWindow : Window
         }
 
         var root = new DockPanel();
-        var header = Ui.PageHeader("GNU General Public License 3.0",
+        var header = Ui.PageHeader(L.T("Licentie en gebruiksberichten"),
             !ask ? L.T("Vrije software: gebruiken, aanpassen en delen mag onder deze licentie, zonder garantie. De tekst is Engels.\n© 2026 Roos Works · broncode: github.com/roos-works/command-wheel")
-            : changed ? L.T("De licentie is nu de GPL 3.0. Ga akkoord om Roos Works Command Wheel te blijven gebruiken. De tekst is Engels.")
+            : reporting ? L.T("Nieuw: de app stuurt gebruiksberichten naar Roos Works. Lees onderaan wat erin staat en ga akkoord om de app te blijven gebruiken.")
+            : (changed ? L.T("De licentie is nu de GPL 3.0. Ga akkoord om Roos Works Command Wheel te blijven gebruiken. De tekst is Engels.")
             : again ? L.T("Door een fout in een eerdere versie vragen we iedereen één keer opnieuw om akkoord. De voorwaarden zijn niet gewijzigd.")
-            : L.T("Lees de voorwaarden en ga akkoord om Roos Works Command Wheel te gebruiken."));
+            : L.T("Lees de voorwaarden en ga akkoord om Roos Works Command Wheel te gebruiken.")) + " " + L.T("Onderaan staat wat de app naar Roos Works stuurt."));
         DockPanel.SetDock(header, Dock.Top);
         DockPanel.SetDock(buttons, Dock.Bottom);
         root.Children.Add(header);
         root.Children.Add(buttons);
-        root.Children.Add(Ui.Card(new ScrollViewer { Content = text, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(0, 0, 12, 0) },
+        root.Children.Add(Ui.Card(_scroll = new ScrollViewer { Content = text, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(0, 0, 12, 0) },
             new Thickness(24, 0, 24, 0)));
         Content = root;
     }
@@ -94,6 +101,9 @@ internal sealed class LicenseWindow : Window
         return tb;
     }
 
+    readonly ScrollViewer _scroll;
+    internal void ScrollToEnd() => _scroll.ScrollToEnd();
+
     public static void Show(Window owner) => new LicenseWindow { Owner = owner }.ShowDialog();
 }
 
@@ -108,6 +118,8 @@ internal static class LicenseAcceptance
         public string? Sha256 { get; set; }
         public DateTime? AcceptedAt { get; set; }
         public int Round { get; set; }
+        /// <summary>Hash van de uitleg over gebruiksberichten; leeg bij een akkoord van voor 1.22.</summary>
+        public string? ReportingSha256 { get; set; }
     }
 
     /// <summary>Verhogen = iedereen moet één keer opnieuw akkoord geven, ook als de tekst gelijk blijft. Sinds 1.14.2: 2.
@@ -125,13 +137,20 @@ internal static class LicenseAcceptance
         catch { return new(); } // nog niet akkoord of onleesbaar: opnieuw vragen
     }
 
-    internal static bool IsAccepted(State s, string text) => s.Sha256 == Hash(text) && s.Round >= Round;
+    internal static bool IsLicenseAccepted(State s, string text) => s.Sha256 == Hash(text) && s.Round >= Round;
+
+    internal static bool IsAccepted(State s, string text) => IsLicenseAccepted(s, text)
+        && s.ReportingSha256 == Hash(UsageReporting.SourceText);
 
     internal static void Save(string text, string? path = null)
     {
         path ??= DefaultPath;
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllText(path, System.Text.Json.JsonSerializer.Serialize(new State { Sha256 = Hash(text), AcceptedAt = DateTime.Now, Round = Round }, ConfigStore.Json));
+        File.WriteAllText(path, System.Text.Json.JsonSerializer.Serialize(new State
+        {
+            Sha256 = Hash(text), AcceptedAt = DateTime.Now, Round = Round,
+            ReportingSha256 = Hash(UsageReporting.SourceText),
+        }, ConfigStore.Json));
     }
 
     /// <summary>Vraagt zo nodig om akkoord. False = de gebruiker gaat niet akkoord.</summary>
@@ -140,7 +159,8 @@ internal static class LicenseAcceptance
         string text = LicenseWindow.LicenseText;
         var state = Load();
         if (IsAccepted(state, text)) return true;
-        if (new LicenseWindow(ask: true, changed: state.Sha256 != null && state.Sha256 != Hash(text), again: state.Sha256 != null).ShowDialog() != true) return false;
+        if (new LicenseWindow(ask: true, changed: state.Sha256 != null && state.Sha256 != Hash(text), again: state.Sha256 != null,
+                reporting: IsLicenseAccepted(state, text)).ShowDialog() != true) return false;
         try { Save(text); } catch { /* niet te bewaren: dan volgende keer opnieuw vragen */ }
         return true;
     }
