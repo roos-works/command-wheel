@@ -42,10 +42,12 @@ $lines = [IO.File]::ReadAllLines($readme)
 $at = [array]::IndexOf($lines, $marker)
 if ($at -lt 0 -or $at + 1 -ge $lines.Count) { throw "De regel '$marker' met daaronder de downloadlink ontbreekt in README.md." }
 
-# Alleen de nieuwste exe blijft staan; oudere staan nog in de geschiedenis van Git.
+# De nieuwste en de vorige exe blijven staan; oudere staan nog in de geschiedenis van Git. De vorige is nodig omdat de website en
+# de app nog even het oude version.json kunnen hebben: hun download zou anders niet bestaan.
 $name = "Roos-Works-Command-Wheel-$version.exe"
 New-Item -ItemType Directory -Force $Out | Out-Null
-Get-ChildItem $Out -Filter 'Roos-Works-Command-Wheel-*.exe' | Where-Object Name -ne $name | Remove-Item
+Get-ChildItem $Out -Filter 'Roos-Works-Command-Wheel-*.exe' | Where-Object Name -ne $name |
+    Sort-Object { [version]($_.BaseName -replace '^.*-') } -Descending | Select-Object -Skip 1 | Remove-Item
 Copy-Item $exe (Join-Path $Out $name) -Force
 $lines[$at + 1] = "**[Download Roos Works Command Wheel $version](https://github.com/$Repo/raw/main/updates/$name)**"
 [IO.File]::WriteAllText($readme, ($lines -join "`n") + "`n")

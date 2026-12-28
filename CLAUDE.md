@@ -128,7 +128,7 @@ foreach ($k in $run.Keys) { if (-not $run[$k].WaitForExit(90000)) { $run[$k].Kil
 
 Staat aan sinds 1.18.3; bijwerken van 1.18.3 naar 1.18.4 is door de eigenaar getest en werkt. Broncode en updates staan samen in de openbare repo `roos-works/command-wheel`. Gebruik nooit de repo's van RSH.
 
-- `updates\`: alleen `version.json` en de nieuwste exe. Dit is wat de app ophaalt.
+- `updates\`: alleen `version.json`, de nieuwste en de vorige exe. Dit is wat de app en de website ophalen.
 - `README.md`: voorpagina op GitHub met de downloadlink.
 - `app\` en `v1.18.2\` staan in `.gitignore`.
 
@@ -149,9 +149,13 @@ Wat de app doet:
 3. De exe downloaden en controleren: SHA-256 en het versienummer in de exe moeten kloppen met `version.json`.
 4. De nieuwe exe starten met `--apply-update`. Die sluit de oude app, vervangt hem en start daarna op. Instellingen blijven bewaard.
 
-Uitbrengen: versie verhogen, changelog, bouwen, testen, `publish-update.ps1` (verwijdert de oude exe en werkt de downloadlink onder
+Uitbrengen: versie verhogen, changelog, bouwen, testen, `publish-update.ps1` (bewaart alleen de vorige exe en werkt de downloadlink onder
 `<!-- download -->` in `README.md` bij), commit en push naar `main`. **Push een nieuwe `version.json` pas na akkoord van de eigenaar:** dat brengt de
 update uit bij alle gebruikers. Controleer daarna `version.json` en de hash van de gedownloade exe via het echte adres.
+
+Werk tot slot de website bij, bij elke release (opdracht van de eigenaar, 28-12-2026): in Git Bash
+`bash "/c/Claude Files/Roos Works website/deploy/web/refresh-versions.sh" command-wheel <versie>`. Die laat roos-works.com de nieuwe versie meteen
+tonen in plaats van binnen een uur, en controleert de downloadlink. Verder niets wijzigen aan de website; dat is een eigen project.
 
 Let op:
 
