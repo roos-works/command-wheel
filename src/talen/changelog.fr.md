@@ -1,5 +1,11 @@
 # Nouveautés
 
+## 1.24.1 (31-12-2026)
+
+**Modifié**
+
+- Le **menu de l’icône de la zone de notification** (clic droit) a la même présentation que Share Manager et suit les modes clair et sombre.
+
 ## 1.24 (31-12-2026)
 
 **Nouveau**

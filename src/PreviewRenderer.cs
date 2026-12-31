@@ -50,6 +50,11 @@ internal static class PreviewRenderer
         Render(new AppSettings(), Themes.Get("Modern"), items, 8, Path.Combine(outDir, "wiel-klembord-typen.png"));
         var app = new App();
         app.InitForPreview(new AppSettings { SlotCount = 10, UiTheme = UiTheme.Light }, items);
+        foreach (var (theme, name) in new[] { (UiTheme.Dark, "donker"), (UiTheme.Light, "licht") })
+        {
+            Ui.SetTheme(theme);
+            RenderTrayMenu(app, Path.Combine(outDir, $"systeemvak-menu-{name}.png"));
+        }
         var editor = new CommandEditorWindow(app);
         ShowOffscreen(editor);
         editor.TestPlacement(outDir);
@@ -209,6 +214,16 @@ internal static class PreviewRenderer
         return 0;
     }
 
+    /// <summary>Het menu van het systeemvak-icoon, zonder het te openen.</summary>
+    static void RenderTrayMenu(App app, string path)
+    {
+        var menu = TrayIcon.BuildMenu(app);
+        menu.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        menu.Arrange(new Rect(menu.DesiredSize));
+        menu.UpdateLayout();
+        SaveElement(menu, path);
+    }
+
     /// <summary>De vraag bij de eerste start en dezelfde vraag vanuit de command-editor.</summary>
     static void RenderStart(App app, string outDir, string suffix = "")
     {
@@ -246,6 +261,8 @@ internal static class PreviewRenderer
         app.InitForPreview(new AppSettings { UiTheme = UiTheme.Light, Language = code }, items);
         Render(new AppSettings(), Themes.Get("Modern"), items, 1, Shot("wiel"));
         Render(new AppSettings(), Themes.Get("Modern"), items, 8, Shot("wiel-klembord"));
+
+        RenderTrayMenu(app, Shot("systeemvak-menu"));
 
         var editor = new CommandEditorWindow(app);
         ShowOffscreen(editor);

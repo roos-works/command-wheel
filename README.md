@@ -6,7 +6,7 @@ plakken of te typen, een standaardtekst te plakken, een website te openen, een p
 *A radial menu for Windows: press a hotkey to paste commands or canned text, open websites, start programs or connect to servers over RDP. The app is available in English, German, French, Spanish and Dutch.*
 
 <!-- download -->
-**[Download Roos Works Command Wheel 1.24.0](https://github.com/roos-works/command-wheel/raw/main/updates/Roos-Works-Command-Wheel-1.24.0.exe)**
+**[Download Roos Works Command Wheel 1.24.1](https://github.com/roos-works/command-wheel/raw/main/updates/Roos-Works-Command-Wheel-1.24.1.exe)**
 
 ## Installeren
 

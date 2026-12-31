@@ -1,5 +1,11 @@
 # Novedades
 
+## 1.24.1 (31-12-2026)
+
+**Cambiado**
+
+- El **menú del icono de la bandeja** (clic derecho) tiene el mismo diseño que Share Manager y sigue el modo claro u oscuro.
+
 ## 1.24 (31-12-2026)
 
 **Nuevo**

@@ -108,6 +108,16 @@ internal static class LanguageSelfTest
                 check($"{code}: bewaard", ConfigStore.LoadSettings(out _).Language == code, "");
             }
 
+            // Het menu echt openen, onzichtbaar
+            var menu = app.TrayMenu();
+            double shown = 0;
+            menu.Opacity = 0;
+            menu.Opened += (_, _) => shown = menu.ActualWidth;
+            menu.IsOpen = true;
+            PreviewRenderer.Pump(200);
+            menu.IsOpen = false;
+            check("menu in het systeemvak opent", shown > 200, $"{shown:0} breed");
+
             // Plek toevoegen in de command-editor: pas bij Opslaan in de instellingen, ook als die open staan.
             app.EditCommands();
             var editor = app.OpenEditorWindow!;

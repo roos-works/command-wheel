@@ -1,5 +1,11 @@
 # Neuigkeiten
 
+## 1.24.1 (31-12-2026)
+
+**Geändert**
+
+- Das **Menü des Infobereich-Symbols** (Rechtsklick) hat dieselbe Gestaltung wie Share Manager und folgt Hell und Dunkel.
+
 ## 1.24 (31-12-2026)
 
 **Neu**

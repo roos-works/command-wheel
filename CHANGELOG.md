@@ -1,5 +1,11 @@
 # What's new?
 
+## 1.24.1 (31-12-2026)
+
+**Gewijzigd**
+
+- Het **menu van het systeemvak-icoon** (rechtsklik) heeft dezelfde vormgeving als Share Manager en volgt licht en donker.
+
 ## 1.24 (31-12-2026)
 
 **Nieuw**

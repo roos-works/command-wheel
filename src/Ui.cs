@@ -756,5 +756,45 @@ internal static class Ui
       </Setter.Value>
     </Setter>
   </Style>
+
+  <!-- Menu van het systeemvak-icoon -->
+  <Style TargetType='ContextMenu'>
+    <Setter Property='FontFamily' Value='{DynamicResource BodyFont}'/>
+    <Setter Property='FontSize' Value='13'/>
+    <Setter Property='Foreground' Value='{DynamicResource Text}'/>
+    <Setter Property='HasDropShadow' Value='False'/>
+    <Setter Property='Template'>
+      <Setter.Value>
+        <ControlTemplate TargetType='ContextMenu'>
+          <l:CutBorder CornerRadius='8' Background='{DynamicResource Popup}' BorderBrush='{DynamicResource InputBorder}' BorderThickness='1'>
+            <ItemsPresenter Margin='6' KeyboardNavigation.DirectionalNavigation='Cycle'/>
+          </l:CutBorder>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+  <Style TargetType='MenuItem'>
+    <Setter Property='Template'>
+      <Setter.Value>
+        <ControlTemplate TargetType='MenuItem'>
+          <l:CutBorder x:Name='b' CornerRadius='5' Background='Transparent' MinWidth='210'>
+            <ContentPresenter x:Name='c' ContentSource='Header' Margin='12,8'/>
+          </l:CutBorder>
+          <ControlTemplate.Triggers>
+            <Trigger Property='IsHighlighted' Value='True'><Setter TargetName='b' Property='Background' Value='{DynamicResource GhostHover}'/></Trigger>
+            <Trigger Property='IsEnabled' Value='False'><Setter TargetName='c' Property='Opacity' Value='.45'/></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+  <Style x:Key='{x:Static MenuItem.SeparatorStyleKey}' TargetType='Separator'>
+    <Setter Property='Focusable' Value='False'/>
+    <Setter Property='Template'>
+      <Setter.Value>
+        <ControlTemplate TargetType='Separator'><Border Height='1' Margin='12,5' Background='{DynamicResource CardBorder}'/></ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
 " + Look.Xaml + "</ResourceDictionary>";
 }

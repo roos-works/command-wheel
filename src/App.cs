@@ -49,6 +49,7 @@ internal sealed class App : Application
     internal SettingsWindow? OpenSettingsWindow => _settingsWindow;
     internal CommandEditorWindow? OpenEditorWindow => _editorWindow;
     internal string TrayMenuText => _tray.MenuText;
+    internal System.Windows.Controls.ContextMenu TrayMenu() => TrayIcon.BuildMenu(this);
     internal void EndSaving() { _hotkeys.Dispose(); _tray.Dispose(); }
 
     bool _previewOnly;
@@ -520,10 +521,7 @@ internal sealed class App : Application
         Settings = s;
         Ui.SetTheme(s.UiTheme);
         if (L.Resolve(s.Language) != L.Code)
-        {
             L.Set(s.Language);
-            _tray.BuildMenu();
-        }
         ConfigStore.SaveSettings(s);
         StartupHelper.Apply(s.StartWithWindows);
         _tray.Update(hk);

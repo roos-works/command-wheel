@@ -1,5 +1,9 @@
 using System;
 using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Interop;
 using System.Windows.Media.Imaging;
 using WinForms = System.Windows.Forms;
 
@@ -47,32 +51,38 @@ internal sealed class TrayIcon : IDisposable
     {
         _app = app;
         _icon = new WinForms.NotifyIcon { Icon = AppIcon.Tray(), Text = "Roos Works Command Wheel" };
-        BuildMenu();
         _icon.Visible = true;
-        _icon.MouseClick += (_, e) => { if (e.Button == WinForms.MouseButtons.Left) app.ShowSettings(); };
+        _icon.MouseUp += (_, e) =>
+        {
+            if (e.Button == WinForms.MouseButtons.Left) app.ShowSettings();
+            else if (e.Button == WinForms.MouseButtons.Right) BuildMenu(app).IsOpen = true;
+        };
     }
 
-    /// <summary>Menu in de huidige taal; ook na het wisselen van taal.</summary>
-    public void BuildMenu()
+    /// <summary>Menu in de vormgeving van de vensters (zie Ui.cs). Wordt bij elke keer openen gemaakt, dus altijd in de huidige taal.</summary>
+    public static ContextMenu BuildMenu(App app)
     {
-        var app = _app;
-        var menu = new WinForms.ContextMenuStrip();
-        menu.Items.Add(L.T("Instellingen…"), null, (_, _) => app.ShowSettings());
-        menu.Items.Add(L.T("Commands bewerken…"), null, (_, _) => app.EditCommands());
-        menu.Items.Add(new WinForms.ToolStripSeparator());
-        var admin = menu.Items.Add(L.T("Opnieuw starten als administrator"), null, (_, _) => app.RestartAsAdmin());
-        admin.Enabled = !App.IsElevated;
-        menu.Items.Add(new WinForms.ToolStripSeparator());
-        menu.Items.Add(L.T("About…"), null, (_, _) => app.ShowAbout());
-        menu.Items.Add(L.T("Afsluiten"), null, (_, _) => app.Shutdown());
-
-        var old = _icon.ContextMenuStrip;
-        _icon.ContextMenuStrip = menu;
-        old?.Dispose();
+        var menu = new ContextMenu { Placement = PlacementMode.MousePoint };
+        void Add(string text, Action run, bool enabled = true)
+        {
+            var i = new MenuItem { Header = text, IsEnabled = enabled };
+            i.Click += (_, _) => run();
+            menu.Items.Add(i);
+        }
+        Add(L.T("Instellingen…"), app.ShowSettings);
+        Add(L.T("Commands bewerken…"), () => app.EditCommands());
+        menu.Items.Add(new Separator());
+        Add(L.T("Opnieuw starten als administrator"), () => app.RestartAsAdmin(), !App.IsElevated);
+        menu.Items.Add(new Separator());
+        Add(L.T("About…"), () => app.ShowAbout());
+        Add(L.T("Afsluiten"), () => app.Shutdown());
+        // Zonder dit blijft het menu open als je ergens anders klikt.
+        menu.Opened += (_, _) => { if (PresentationSource.FromVisual(menu) is HwndSource h) Native.SetForegroundWindow(h.Handle); };
+        return menu;
     }
 
     /// <summary>Alleen voor --selftest-language.</summary>
-    internal string MenuText => _icon.ContextMenuStrip!.Items[0].Text ?? "";
+    internal string MenuText => (string)((MenuItem)BuildMenu(_app).Items[0]).Header;
 
     public void Update(Hotkey hk)
     {

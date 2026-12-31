@@ -1,6 +1,6 @@
 ROOS WORKS COMMAND WHEEL
 ========================
-Versie : 1.24.0
+Versie : 1.24.1
 Datum  : 31-12-2026
 
 Radiaal selectiewiel (zoals een wapenwiel in games) dat op de achtergrond draait.
@@ -9,14 +9,13 @@ laatst actieve venster, of op een plek die je aanklikt. Een knop kan ook een vas
 een website openen, een programma starten of via RDP met een server verbinden.
 
 
-WIJZIGINGEN IN DEZE VERSIE (1.24.0, Windows)
+WIJZIGINGEN IN DEZE VERSIE (1.24.1, Windows)
 --------------------------------------------
-- Alle vensters hebben dezelfde vormgeving als Shutdown Timer en Share Manager, met een zijpaneel in
-  Instellingen en de command-editor.
-- Nieuwe wielstijl Roos Works (Instellingen > Weergave). De standaardstijl blijft Modern.
+- Het menu van het systeemvak-icoon (rechtsklik) heeft dezelfde vormgeving als Share Manager.
 
 VERSIEGESCHIEDENIS
 ------------------
+1.24.1 31-12-2026 Menu van het systeemvak-icoon in de huisstijl.
 1.24.0 31-12-2026 Vormgeving van de andere Roos Works-apps en wielstijl Roos Works.
 1.23.0 31-12-2026 Keuze voor een leeg of gevuld wiel bij de eerste start, met zes sets.
 1.22.1 28-12-2026 Gebruiksberichten en fout melden.
@@ -82,7 +81,7 @@ app\Roos Works Command Wheel.exe  Het gebouwde programma (niet in Git).
 README.md                         Voorpagina op GitHub, met de downloadlink.
 updates\                          Wat de app ophaalt: version.json en de nieuwste exe.
 
-src\RoosWorksCommandWheel.csproj        Projectbestand (.NET 8, WPF), versie 1.24.0, single-file.
+src\RoosWorksCommandWheel.csproj        Projectbestand (.NET 8, WPF), versie 1.24.1, single-file.
 src\app.manifest                  DPI-instellingen en uitvoerniveau.
 src\wheel.ico                     Programma-icoon.
 src\Program.cs                    Startpunt.

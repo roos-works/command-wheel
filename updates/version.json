@@ -1,31 +1,25 @@
 {
-    "version":  "1.24.0",
-    "file":  "Roos-Works-Command-Wheel-1.24.0.exe",
-    "sha256":  "19191be398b13d02c92f09568abcd24355fc36ba5446ff755ed326e23951293b",
+    "version":  "1.24.1",
+    "file":  "Roos-Works-Command-Wheel-1.24.1.exe",
+    "sha256":  "6f863af06ffcbd93bb496f2401c47c1044597cbc4570ae86e7e5d93b9831133a",
     "notes":  [
-                  "Wielstijl Roos Works: marineblauw met koraalrood, rechte zijden en een eigen lettertype. Je kiest hem bij Instellingen › Weergave; je huidige stijl verandert niet.",
-                  "Instellingen, de command-editor en alle andere vensters hebben dezelfde vormgeving als Shutdown Timer en Share Manager, met een zijpaneel in plaats van tabbladen."
+                  "Het menu van het systeemvak-icoon (rechtsklik) heeft dezelfde vormgeving als Share Manager en volgt licht en donker."
               ],
     "notesByLanguage":  {
                             "de":  [
-                                       "Radstil Roos Works: Marineblau mit Korallenrot, geraden Kanten und eigener Schriftart. Sie wählen ihn unter Einstellungen › Darstellung; Ihr aktueller Stil ändert sich nicht.",
-                                       "Einstellungen, der Befehlseditor und alle anderen Fenster haben dieselbe Gestaltung wie Shutdown Timer und Share Manager, mit einer Seitenleiste statt Registerkarten."
+                                       "Das Menü des Infobereich-Symbols (Rechtsklick) hat dieselbe Gestaltung wie Share Manager und folgt Hell und Dunkel."
                                    ],
                             "en-US":  [
-                                          "Wheel style Roos Works: navy with coral, straight edges and its own font. Choose it under Settings › Appearance; your current style does not change.",
-                                          "Settings, the command editor and all other windows have the same look as Shutdown Timer and Share Manager, with a side panel instead of tabs."
+                                          "The tray icon menu (right-click) has the same look as Share Manager and follows light and dark."
                                       ],
                             "en":  [
-                                       "Wheel style Roos Works: navy with coral, straight edges and its own font. Choose it under Settings › Appearance; your current style does not change.",
-                                       "Settings, the command editor and all other windows have the same look as Shutdown Timer and Share Manager, with a side panel instead of tabs."
+                                       "The tray icon menu (right-click) has the same look as Share Manager and follows light and dark."
                                    ],
                             "es":  [
-                                       "Estilo de rueda Roos Works: azul marino con coral, bordes rectos y fuente propia. Lo eliges en Configuración › Apariencia; tu estilo actual no cambia.",
-                                       "La configuración, el editor de comandos y las demás ventanas tienen el mismo diseño que Shutdown Timer y Share Manager, con un panel lateral en lugar de pestañas."
+                                       "El menú del icono de la bandeja (clic derecho) tiene el mismo diseño que Share Manager y sigue el modo claro u oscuro."
                                    ],
                             "fr":  [
-                                       "Style de roue Roos Works : bleu marine et corail, arêtes droites et police dédiée. Vous le choisissez dans Paramètres › Affichage ; votre style actuel ne change pas.",
-                                       "Les paramètres, l’éditeur de commandes et toutes les autres fenêtres ont la même présentation que Shutdown Timer et Share Manager, avec un panneau latéral au lieu des onglets."
+                                       "Le menu de l’icône de la zone de notification (clic droit) a la même présentation que Share Manager et suit les modes clair et sombre."
                                    ]
                         }
 }

@@ -1,5 +1,11 @@
 # What's new?
 
+## 1.24.1 (31-12-2026)
+
+**Changed**
+
+- The **tray icon menu** (right-click) has the same look as Share Manager and follows light and dark.
+
 ## 1.24 (31-12-2026)
 
 **New**
