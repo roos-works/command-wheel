@@ -359,7 +359,6 @@
   "Handig om met een ander account in te loggen. Kan bij Edge, Chrome, Firefox, Brave, Vivaldi en Opera.": "Pratique pour se connecter avec un autre compte. Possible avec Edge, Chrome, Firefox, Brave, Vivaldi et Opera.",
   "Kies uit de programma's in het startmenu, of blader zelf naar een bestand. Parameters zijn optioneel.": "Choisissez parmi les programmes du menu Démarrer ou recherchez un fichier. Les paramètres sont facultatifs.",
   "Als administrator": "En tant qu'administrateur",
-  "Vast in te stellen met het vinkje, of voor één keer met rechtsklik. Windows vraagt elke keer om toestemming.": "En permanence avec la case à cocher, ou une seule fois avec un clic droit. Windows demande l'autorisation à chaque fois.",
   "Invulvelden": "Champs à remplir",
   "Werken in het adres en in de parameters, bijvoorbeeld /v:{vraag:Server} bij Extern bureaublad.": "Fonctionnent dans l'adresse et dans les paramètres, par exemple /v:{vraag:Serveur} pour Bureau à distance.",
   "Delen met een collega": "Partager avec un collègue",
@@ -442,7 +441,6 @@
   "onder": "en bas",
   "Roos Works Command Wheel {0} – Instellingen": "Roos Works Command Wheel {0} – Paramètres",
   "Instellingen": "Paramètres",
-  "Pas de sneltoets, het uiterlijk en het plakgedrag van Roos Works Command Wheel aan.": "Réglez le raccourci, l'apparence et le collage de Roos Works Command Wheel.",
   "Alle wijzigingen per versie": "Toutes les modifications par version",
   "Settings Folder": "Dossier des paramètres",
   "De map met je instellingen, commands en back-ups openen": "Ouvrir le dossier contenant vos paramètres, commandes et sauvegardes",
@@ -514,7 +512,6 @@
   "Toetsenbord-emulatie (echte toetsaanslagen)": "Émulation clavier (vraies frappes)",
   "Methode": "Méthode",
   "Alleen bij toetsenbord-emulatie. Kies 'Langzaam' of 'Normaal' voor trage systemen zoals VM-consoles.": "Uniquement avec l'émulation clavier. Choisissez 'Lente' ou 'Normale' pour les systèmes lents comme les consoles VM.",
-  "Rechtermuisknop": "Bouton droit de la souris",
   "Openen in een nieuw PowerShell-venster": "Ouvrir dans une nouvelle fenêtre PowerShell",
   "Openen als administrator": "Ouvrir en tant qu'administrateur",
   "Windows vraagt dan elke keer om toestemming. Per command te overschrijven in de command-editor. Draait Roos Works Command Wheel zelf als administrator, dan is elk venster dat ook.": "Windows demande alors l'autorisation à chaque fois. Modifiable par commande dans l'éditeur. Si Roos Works Command Wheel s'exécute lui-même en tant qu'administrateur, chaque fenêtre l'est aussi.",
@@ -666,7 +663,6 @@
   "Terug": "Retour",
   "Iets anders kiezen voor deze plek": "Choisir autre chose pour cet emplacement",
   "Er wordt een RDP-verbinding gemaakt met:": "Une connexion RDP va être établie avec :",
-  "Stel je wiel samen: maak mappen, voeg commands, websites, programma's en servers toe en zie direct het resultaat.": "Composez votre roue : créez des dossiers, ajoutez des commandes, sites web, programmes et serveurs, et voyez aussitôt le résultat.",
   "RDP uit CSV…": "RDP depuis CSV…",
   "Knoppen toevoegen voor alle servers in een CSV-bestand": "Ajouter des boutons pour tous les serveurs d'un fichier CSV",
   "Knop die verbinding maakt met een server via Extern bureaublad": "Bouton qui se connecte à un serveur via le Bureau à distance",
@@ -940,5 +936,10 @@
   "Wat voor werk doe je?": "Quel type de travail faites-vous ?",
   "Klik op een regel om rechts te zien wat je krijgt.": "Cliquez sur une ligne pour voir à droite ce que vous obtenez.",
   "Gekozen": "Sélectionné",
-  "Afronden": "Conclusion"
+  "Afronden": "Conclusion",
+  "Maximaliseren": "Agrandir",
+  "Minimaliseren": "Réduire",
+  "Vorig formaat": "Taille précédente",
+  "Huisstijl van Roos Works: marineblauw met koraalrood en rechte hoeken": "Style maison de Roos Works : bleu marine, corail et arêtes droites",
+  "Vast in te stellen bij de knop, of voor één keer met rechtsklik. Windows vraagt elke keer om toestemming.": "À définir sur le bouton, ou pour une seule fois avec un clic droit. Windows demande l'autorisation à chaque fois."
 }

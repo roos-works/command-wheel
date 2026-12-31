@@ -359,7 +359,6 @@
   "Handig om met een ander account in te loggen. Kan bij Edge, Chrome, Firefox, Brave, Vivaldi en Opera.": "Útil para iniciar sesión con otra cuenta. Funciona con Edge, Chrome, Firefox, Brave, Vivaldi y Opera.",
   "Kies uit de programma's in het startmenu, of blader zelf naar een bestand. Parameters zijn optioneel.": "Elige entre los programas del menú Inicio o busca tú un archivo. Los parámetros son opcionales.",
   "Als administrator": "Como administrador",
-  "Vast in te stellen met het vinkje, of voor één keer met rechtsklik. Windows vraagt elke keer om toestemming.": "De forma fija con la casilla, o una sola vez con clic derecho. Windows pide permiso cada vez.",
   "Invulvelden": "Campos",
   "Werken in het adres en in de parameters, bijvoorbeeld /v:{vraag:Server} bij Extern bureaublad.": "Funcionan en la dirección y en los parámetros, por ejemplo /v:{vraag:Servidor} para Escritorio remoto.",
   "Delen met een collega": "Compartir con un compañero",
@@ -442,7 +441,6 @@
   "onder": "abajo",
   "Roos Works Command Wheel {0} – Instellingen": "Roos Works Command Wheel {0} – Configuración",
   "Instellingen": "Configuración",
-  "Pas de sneltoets, het uiterlijk en het plakgedrag van Roos Works Command Wheel aan.": "Ajusta el atajo, el aspecto y el pegado de Roos Works Command Wheel.",
   "Alle wijzigingen per versie": "Todos los cambios por versión",
   "Settings Folder": "Carpeta de configuración",
   "De map met je instellingen, commands en back-ups openen": "Abrir la carpeta con tu configuración, comandos y copias de seguridad",
@@ -514,7 +512,6 @@
   "Toetsenbord-emulatie (echte toetsaanslagen)": "Emulación de teclado (pulsaciones reales)",
   "Methode": "Método",
   "Alleen bij toetsenbord-emulatie. Kies 'Langzaam' of 'Normaal' voor trage systemen zoals VM-consoles.": "Solo con emulación de teclado. Elige 'Lenta' o 'Normal' para sistemas lentos como consolas de VM.",
-  "Rechtermuisknop": "Botón derecho del ratón",
   "Openen in een nieuw PowerShell-venster": "Abrir en una ventana nueva de PowerShell",
   "Openen als administrator": "Abrir como administrador",
   "Windows vraagt dan elke keer om toestemming. Per command te overschrijven in de command-editor. Draait Roos Works Command Wheel zelf als administrator, dan is elk venster dat ook.": "Windows pide entonces permiso cada vez. Se puede cambiar por comando en el editor. Si Roos Works Command Wheel se ejecuta como administrador, todas las ventanas también.",
@@ -666,7 +663,6 @@
   "Terug": "Atrás",
   "Iets anders kiezen voor deze plek": "Elegir otra cosa para este hueco",
   "Er wordt een RDP-verbinding gemaakt met:": "Se va a establecer una conexión RDP con:",
-  "Stel je wiel samen: maak mappen, voeg commands, websites, programma's en servers toe en zie direct het resultaat.": "Configura tu rueda: crea carpetas, añade comandos, sitios web, programas y servidores y ve el resultado al momento.",
   "RDP uit CSV…": "RDP desde CSV…",
   "Knoppen toevoegen voor alle servers in een CSV-bestand": "Añadir botones para todos los servidores de un archivo CSV",
   "Knop die verbinding maakt met een server via Extern bureaublad": "Botón que se conecta a un servidor por Escritorio remoto",
@@ -940,5 +936,10 @@
   "Wat voor werk doe je?": "¿Qué tipo de trabajo haces?",
   "Klik op een regel om rechts te zien wat je krijgt.": "Haz clic en una línea para ver a la derecha lo que recibes.",
   "Gekozen": "Seleccionado",
-  "Afronden": "Cierre"
+  "Afronden": "Cierre",
+  "Maximaliseren": "Maximizar",
+  "Minimaliseren": "Minimizar",
+  "Vorig formaat": "Tamaño anterior",
+  "Huisstijl van Roos Works: marineblauw met koraalrood en rechte hoeken": "Estilo propio de Roos Works: azul marino con coral y bordes rectos",
+  "Vast in te stellen bij de knop, of voor één keer met rechtsklik. Windows vraagt elke keer om toestemming.": "Se fija en el propio botón, o solo por una vez con clic derecho. Windows pide permiso cada vez."
 }

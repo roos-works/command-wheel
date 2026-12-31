@@ -201,7 +201,7 @@ internal sealed class RdpCsvWindow : Window
 {
     readonly List<CommandItem> _known;
     readonly int _slots;
-    readonly TextBlock _summary = new() { FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
+    readonly TextBlock _summary = new() { FontFamily = Look.Strong, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
     readonly TextBlock _names = new() { TextWrapping = TextWrapping.Wrap, FontFamily = Ui.Mono, FontSize = 12, LineHeight = 18, Margin = new Thickness(0, 6, 0, 0) };
     readonly Border _found;
     readonly StackPanel _userRow = new() { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 10, 0, 0) };
@@ -226,7 +226,7 @@ internal sealed class RdpCsvWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
         var body = new StackPanel { Margin = new Thickness(24, 20, 24, 18) };
-        body.Children.Add(new TextBlock { Text = L.T("RDP-servers uit een CSV-bestand"), FontSize = 18, FontWeight = FontWeights.SemiBold });
+        body.Children.Add(new TextBlock { Text = L.T("RDP-servers uit een CSV-bestand"), FontFamily = Look.Heading, FontSize = 18, FontWeight = FontWeights.SemiBold });
         body.Children.Add(new TextBlock
         {
             Text = L.T("De knoppen komen erbij, in een nieuwe map. Je huidige knoppen blijven staan."), Foreground = Ui.Muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 12),
@@ -237,7 +237,7 @@ internal sealed class RdpCsvWindow : Window
         how.Children.Add(Ui.Help(L.T("Een export van Get-ADComputer werkt ook. Andere kolommen worden overgeslagen, ook wachtwoorden.")));
         body.Children.Add(Ui.Card(how, new Thickness(0)));
 
-        var choose = Ui.Btn(L.T("CSV kiezen…"), "", "📂");
+        var choose = Ui.Btn(L.T("CSV kiezen…"));
         choose.Click += (_, _) => Choose();
         var example = Ui.Btn(L.T("Voorbeeld opslaan…"), "Ghost");
         example.Margin = new Thickness(8, 0, 0, 0);

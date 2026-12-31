@@ -12,7 +12,7 @@
     <StartupObject>CommandWiel.Program</StartupObject>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>wheel.ico</ApplicationIcon>
-    <Version>1.23.0</Version>
+    <Version>1.24.0</Version>
     <!-- Eén exe, zonder ingebouwde runtime (vereist .NET 8 Desktop Runtime of nieuwer) -->
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>false</SelfContained>
@@ -36,6 +36,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Lettertypes van de huisstijl, met hun licentie (SIL Open Font License). -->
+    <Resource Include="Fonts\*.ttf" />
+    <Resource Include="Fonts\*.txt" />
     <EmbeddedResource Include="wheel.ico" LogicalName="wheel.ico" />
     <EmbeddedResource Include="..\LICENSE.txt" LogicalName="LICENSE.txt" />
     <EmbeddedResource Include="..\CHANGELOG.md" LogicalName="CHANGELOG.md" />

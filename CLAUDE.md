@@ -49,8 +49,8 @@ foreach ($k in $run.Keys) { if (-not $run[$k].WaitForExit(90000)) { $run[$k].Kil
 ```
 
 - `--render` maakt PNG's van alle vensters en controleert ook de editor en instellingen; fouten staan in `png\error.txt`.
-- `--render-guide <map src\guide>` maakt de schermafbeeldingen in de handleiding opnieuw; daarna nog een keer bouwen. Doen als de kaart
-  Indeling, Plakken of Rechtermuisknop verandert.
+- `--render-guide <map src\guide>` maakt de schermafbeeldingen in de handleiding opnieuw; daarna nog een keer bouwen. Doen als de indeling in
+  de editor of de bladzijde Plakken of Rechtsklik verandert.
 - De handleiding (`GuideWindow.cs`) beschrijft de functies: werk hem bij als er een functie verandert. Lezers zijn IT'ers.
 - `--selftest-rdp` controleert parameters, .rdp-bestand, CSV en export; er wordt nooit echt verbinding gemaakt.
 - `--selftest` verstuurt één keer de functieloze toets F24; de rest van het typen wordt opgevangen.
@@ -97,6 +97,10 @@ foreach ($k in $run.Keys) { if (-not $run[$k].WaitForExit(90000)) { $run[$k].Kil
   niet `Insert`/`RemoveAt`, anders schuiven knoppen op.
 - Brushes in `Application.Resources` bevriezen; code gebruikt de wijzigbare `BrushMap` in `Ui.cs`. Zo werkt wisselen tussen licht en donker.
   Zet een `BrushMap`-brush daarom nooit in `Resources` van een control: dan loopt het wisselen van thema vast.
+- Huisstijl gelijk aan Shutdown Timer en Share Manager (`Look.cs`, sinds 1.24): `CutBorder` in plaats van `Border` met ronde hoeken, koppen in `Look.Heading`,
+  halfvette tekst in `Look.Strong` (met alleen `Look.Body` maakt Windows de letters vlekkerig dik), zijpaneel en `Look.OwnTitleBar` bij de grote vensters.
+  Geen emoji op knoppen. Wielstijl "Roos Works" gebruikt `Faceted` in `Themes.cs`; `Themes.All[0]` (Modern) blijft de standaard.
+- Lege PNG's bij een verbroken Extern bureaublad: `Program.cs` zet daarvoor bij `--render…` een schakelaar aan. Laten staan.
 - `Ui.StyleWindow` houdt elk venster binnen het scherm. Roep het dus altijd aan, ook bij nieuwe vensters.
 - Gebruik `Dialog` voor meldingen, geen `MessageBox`. Uitzondering: `DispatcherUnhandledException` in `App.cs`.
 - Klik in tests nooit op Opslaan: dat schrijft de echte instellingen en commands van de gebruiker. Uitzondering: met `COMMANDWIEL_TEST_ROOT`.

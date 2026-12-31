@@ -79,17 +79,17 @@ internal sealed class ChangelogWindow : Window
     {
         var sp = new StackPanel();
         var head = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 2) };
-        head.Children.Add(new TextBlock { Text = L.T("Versie ") + r.Version, FontSize = 15.5, FontWeight = FontWeights.SemiBold });
+        head.Children.Add(new TextBlock { Text = L.T("Versie ") + r.Version, FontSize = 15.5, FontFamily = Look.Strong, FontWeight = FontWeights.SemiBold });
         head.Children.Add(new TextBlock
         {
             Text = ShowDate(r.Title[r.Version.Length..].Trim(' ', '(', ')')), Foreground = Ui.Muted, FontSize = 12,
             Margin = new Thickness(10, 0, 0, 1), VerticalAlignment = VerticalAlignment.Bottom,
         });
         if (IsCurrent(r))
-            head.Children.Add(new Border
+            head.Children.Add(new CutBorder
             {
                 Background = Ui.BadgeBg, CornerRadius = new CornerRadius(6), Padding = new Thickness(8, 2, 8, 3), Margin = new Thickness(10, 0, 0, 0),
-                Child = new TextBlock { Text = L.T("Deze versie"), Foreground = Ui.Accent, FontSize = 11.5, FontWeight = FontWeights.SemiBold },
+                Child = new TextBlock { Text = L.T("Deze versie"), Foreground = Ui.Accent, FontSize = 11.5, FontFamily = Look.Strong, FontWeight = FontWeights.SemiBold },
             });
         sp.Children.Add(head);
 
@@ -121,7 +121,7 @@ internal sealed class ChangelogWindow : Window
         var tb = new TextBlock { TextWrapping = TextWrapping.Wrap, LineHeight = 19 };
         var parts = text.Split("**");
         for (int i = 0; i < parts.Length; i++)
-            if (parts[i].Length > 0) tb.Inlines.Add(new Run(parts[i]) { FontWeight = i % 2 == 1 ? FontWeights.SemiBold : FontWeights.Normal });
+            if (parts[i].Length > 0) tb.Inlines.Add(new Run(parts[i]) { FontFamily = i % 2 == 1 ? Look.Strong : Look.Body, FontWeight = i % 2 == 1 ? FontWeights.SemiBold : FontWeights.Normal });
         return tb;
     }
 }

@@ -37,7 +37,7 @@ internal sealed class UpdateWindow : Window
         try { img.Source = AppIcon.Large(); } catch { }
         head.Children.Add(img);
         var titles = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        titles.Children.Add(new TextBlock { Text = L.T("Er is een nieuwe versie"), FontSize = 21, FontWeight = FontWeights.SemiBold });
+        titles.Children.Add(new TextBlock { Text = L.T("Er is een nieuwe versie"), FontFamily = Look.Heading, FontSize = 21, FontWeight = FontWeights.SemiBold });
         titles.Children.Add(new TextBlock { Text = L.F($"Je hebt versie {Setup.CurrentVersionText}  →  nieuw: versie {version}"), Foreground = Ui.Muted, Margin = new Thickness(0, 3, 0, 0) });
         head.Children.Add(titles);
         body.Children.Add(head);
@@ -50,7 +50,7 @@ internal sealed class UpdateWindow : Window
                 card.Children.Add(new TextBlock { Text = "•  " + n, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 2) });
         }
         var what = Ui.Help(L.T("Bij bijwerken sluit het programma even en start de nieuwe versie vanzelf. Je instellingen en commands blijven bewaard."));
-        what.Foreground = Ui.Accent; // moet opvallen: het programma sluit even
+        what.Foreground = Ui.B("Info"); // moet opvallen: het programma sluit even
         what.Margin = new Thickness(0, 8, 0, 0);
         card.Children.Add(what);
         body.Children.Add(Ui.Card(card, new Thickness(0)));

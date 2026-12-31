@@ -50,7 +50,7 @@ internal sealed class Dialog : Window
         var body = new Grid { Margin = new Thickness(24, 22, 24, 18) };
         body.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         body.ColumnDefinitions.Add(new ColumnDefinition());
-        body.Children.Add(new Border
+        body.Children.Add(new CutBorder
         {
             Width = 40, Height = 40, CornerRadius = new CornerRadius(20), Background = background,
             Margin = new Thickness(0, 0, 16, 0), VerticalAlignment = VerticalAlignment.Top,
@@ -61,10 +61,10 @@ internal sealed class Dialog : Window
             },
         });
         var message = new StackPanel();
-        message.Children.Add(new TextBlock { Text = title, FontSize = 16, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
+        message.Children.Add(new TextBlock { Text = title, FontFamily = Look.Heading, FontSize = 16, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
         message.Children.Add(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, LineHeight = 19, Margin = new Thickness(0, 6, 0, 0) });
         if (command != null)
-            message.Children.Add(new Border
+            message.Children.Add(new CutBorder
             {
                 Background = Ui.CardBg, BorderBrush = Ui.B("DangerText"), BorderThickness = new Thickness(2), CornerRadius = new CornerRadius(8),
                 Padding = new Thickness(12, 9, 12, 10), Margin = new Thickness(0, 12, 0, 2),

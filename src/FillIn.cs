@@ -63,7 +63,7 @@ internal sealed class FillInWindow : Window
         Topmost = true;
 
         var body = new StackPanel { Margin = new Thickness(24, 20, 24, 18) };
-        body.Children.Add(new TextBlock { Text = item.DisplayLabel, FontSize = 16, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
+        body.Children.Add(new TextBlock { Text = item.DisplayLabel, FontFamily = Look.Heading, FontSize = 16, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
         foreach (var (name, value) in FillIn.Fields(_command))
         {
             var box = new TextBox { Text = value };
@@ -73,7 +73,7 @@ internal sealed class FillInWindow : Window
             Boxes.Add((name, box));
             body.Children.Add(Ui.Row(name, box, labelWidth: 140));
         }
-        body.Children.Add(new Border
+        body.Children.Add(new CutBorder
         {
             Background = Ui.BadgeBg, CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 9, 12, 10), Margin = new Thickness(0, 10, 0, 0), Child = _result,
         });
@@ -128,4 +128,4 @@ internal sealed class FillInWindow : Window
         w.ShowDialog();
         return w.Result == null ? null : Fill(item, w.Result, w.Value);
     }
-}
+}

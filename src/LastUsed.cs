@@ -57,4 +57,4 @@ internal static class LastUsed
         list.Insert(0, first);
         return list;
     }
-}
+}

@@ -1,5 +1,15 @@
 # Nouveautés
 
+## 1.24 (31-12-2026)
+
+**Nouveau**
+
+- Style de roue **Roos Works** : bleu marine et corail, arêtes droites et police dédiée. Vous le choisissez dans Paramètres › Affichage ; votre style actuel ne change pas.
+
+**Modifié**
+
+- Les paramètres, l’éditeur de commandes et toutes les autres fenêtres ont la même **présentation** que Shutdown Timer et Share Manager, avec un panneau latéral au lieu des onglets.
+
 ## 1.23 (31-12-2026)
 
 **Nouveau**

@@ -133,7 +133,7 @@ internal sealed class GuideWindow : Window
     static FrameworkElement Build(Page p, bool first)
     {
         var text = new StackPanel();
-        text.Children.Add(new TextBlock { Text = p.Title, FontSize = first ? 28 : 22, FontWeight = FontWeights.SemiBold });
+        text.Children.Add(new TextBlock { Text = p.Title, FontSize = first ? 24 : 22, TextWrapping = TextWrapping.Wrap, FontFamily = Look.Heading, FontWeight = FontWeights.SemiBold });
         text.Children.Add(new TextBlock
         {
             Text = p.Intro, Foreground = Ui.Muted, FontSize = first ? 14 : 13, LineHeight = first ? 21 : 19, TextWrapping = TextWrapping.Wrap,
@@ -172,7 +172,7 @@ internal sealed class GuideWindow : Window
         if (kind == Kind.List)
         {
             var sp = new StackPanel { Margin = new Thickness(0, 5, 0, 5) };
-            sp.Children.Add(new TextBlock { Text = head, FontWeight = FontWeights.SemiBold, Foreground = Ui.Accent, TextWrapping = TextWrapping.Wrap });
+            sp.Children.Add(new TextBlock { Text = head, FontFamily = Look.Strong, FontWeight = FontWeights.SemiBold, Foreground = Ui.Accent, TextWrapping = TextWrapping.Wrap });
             sp.Children.Add(body);
             return sp;
         }
@@ -182,23 +182,23 @@ internal sealed class GuideWindow : Window
         g.ColumnDefinitions.Add(new ColumnDefinition());
         if (kind == Kind.Steps)
         {
-            g.Children.Add(new Border
+            g.Children.Add(new CutBorder
             {
                 Width = 32, Height = 32, CornerRadius = new CornerRadius(16), Background = Ui.Accent, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
-                Child = new TextBlock { Text = $"{index + 1}", Foreground = Ui.B("OnAccent"), FontWeight = FontWeights.SemiBold, FontSize = 14.5, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+                Child = new TextBlock { Text = $"{index + 1}", Foreground = Ui.B("OnAccent"), FontFamily = Look.Strong, FontWeight = FontWeights.SemiBold, FontSize = 14.5, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
             });
             var sp = new StackPanel();
-            sp.Children.Add(new TextBlock { Text = head, FontWeight = FontWeights.SemiBold, FontSize = 14.5, TextWrapping = TextWrapping.Wrap });
+            sp.Children.Add(new TextBlock { Text = head, FontFamily = Look.Strong, FontWeight = FontWeights.SemiBold, FontSize = 14.5, TextWrapping = TextWrapping.Wrap });
             body.Foreground = Ui.Muted;
             sp.Children.Add(body);
             Grid.SetColumn(sp, 1);
             g.Children.Add(sp);
             return g;
         }
-        g.Children.Add(new Border
+        g.Children.Add(new CutBorder
         {
             Background = Ui.BadgeBg, CornerRadius = new CornerRadius(6), Padding = new Thickness(9, 2, 9, 3), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
-            Child = new TextBlock { Text = head, Foreground = Ui.Accent, FontWeight = FontWeights.SemiBold, FontSize = 12 },
+            Child = new TextBlock { Text = head, Foreground = Ui.Accent, FontFamily = Look.Strong, FontWeight = FontWeights.SemiBold, FontSize = 12 },
         });
         Grid.SetColumn(body, 1);
         g.Children.Add(body);
@@ -226,7 +226,7 @@ internal sealed class GuideWindow : Window
         wheel.HoverIndex = 0;
 
         var stage = new Grid { MaxHeight = 440, MinHeight = 300 };
-        stage.Children.Add(new Border { CornerRadius = new CornerRadius(12), Background = new LinearGradientBrush(Color.FromRgb(0x1E, 0x3A, 0x5F), Color.FromRgb(0x4A, 0x3B, 0x6B), 35) });
+        stage.Children.Add(Look.Stage());
         stage.Children.Add(new Viewbox { Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly, Margin = new Thickness(12), Child = wheel });
         return stage;
     }
@@ -235,7 +235,7 @@ internal sealed class GuideWindow : Window
     {
         var image = new Image { Source = Load($"{name}-{(Ui.IsDark ? "donker" : "licht")}"), Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly };
         RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.HighQuality);
-        return new Border
+        return new CutBorder
         {
             BorderBrush = Ui.CardBorder, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Background = Ui.Page, Padding = new Thickness(6),
             VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 4, 0, 0), Child = image,
@@ -295,7 +295,7 @@ internal sealed class GuideWindow : Window
             (L.T("Website"), L.T("Opent een adres in je standaardbrowser of in een browser die je kiest uit de geïnstalleerde browsers.")),
             (L.T("Privévenster"), L.T("Handig om met een ander account in te loggen. Kan bij Edge, Chrome, Firefox, Brave, Vivaldi en Opera.")),
             (L.T("Programma"), L.T("Kies uit de programma's in het startmenu, of blader zelf naar een bestand. Parameters zijn optioneel.")),
-            (L.T("Als administrator"), L.T("Vast in te stellen met het vinkje, of voor één keer met rechtsklik. Windows vraagt elke keer om toestemming.")),
+            (L.T("Als administrator"), L.T("Vast in te stellen bij de knop, of voor één keer met rechtsklik. Windows vraagt elke keer om toestemming.")),
             (L.T("Invulvelden"), L.T("Werken in het adres en in de parameters, bijvoorbeeld /v:{vraag:Server} bij Extern bureaublad.")),
             (L.T("Delen met een collega"), L.T("Bij importeren zie je welke programma's een set kan starten. Wat op die pc ontbreekt, wordt gemeld."))),
 

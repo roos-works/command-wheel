@@ -16,7 +16,7 @@ internal sealed class SettingsWindow : Window
     readonly App _app;
     AppSettings _w;
     readonly WheelControl _preview = new();
-    readonly Rectangle _dimOverlay = new();
+    readonly CutBorder _dimOverlay = new() { CornerRadius = new CornerRadius(12) };
     bool _loading, _closing;
 
     TextBox _hotkeyBox = null!, _cancelBox = null!;
@@ -49,60 +49,39 @@ internal sealed class SettingsWindow : Window
 
         Ui.StyleWindow(this);
         Title = L.F($"Roos Works Command Wheel {Setup.CurrentVersionText} – Instellingen");
-        Width = 1120; Height = 860; MinWidth = 940; MinHeight = 600;
+        Width = 1320; Height = 860; MinWidth = 1080; MinHeight = 640;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
+        // Links het zijpaneel met de bladzijden, rechts de gekozen bladzijde met het voorbeeld ernaast.
+        BuildForm();
         var root = new Grid();
-        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        root.RowDefinitions.Add(new RowDefinition());
-        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        // Eigen kolom voor de knoppen: een lange tekst breekt dan af in plaats van eronder door te lopen.
-        var header = new Grid();
-        header.ColumnDefinitions.Add(new ColumnDefinition());
-        header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        header.Children.Add(Ui.PageHeader(L.T("Instellingen"), L.T("Pas de sneltoets, het uiterlijk en het plakgedrag van Roos Works Command Wheel aan.")));
+        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(232) });
+        root.ColumnDefinitions.Add(new ColumnDefinition());
+        root.Children.Add(BuildSide());
 
-        var top = new StackPanel
-        {
-            Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0, 6, 24, 0),
-        };
-        var news = Ui.Btn(L.T("What's new?"), "Primary", "✨");
-        news.ToolTip = L.T("Alle wijzigingen per versie");
-        news.Click += (_, _) => new ChangelogWindow { Owner = this }.ShowDialog();
-        var folder = Ui.Btn(L.T("Settings Folder"), "", "📁");
-        folder.ToolTip = L.T("De map met je instellingen, commands en back-ups openen");
-        folder.Margin = new Thickness(8, 0, 0, 0);
-        folder.Click += (_, _) => _app.OpenConfigFolder();
-        var guide = Ui.Btn(L.T("Handleiding"), "", "📖");
-        guide.ToolTip = L.T("Korte uitleg van het programma en de functies");
-        guide.Margin = new Thickness(8, 0, 0, 0);
-        guide.Click += (_, _) => new GuideWindow(_app.Settings) { Owner = this }.ShowDialog();
-        top.Children.Add(news);
-        top.Children.Add(guide);
-        top.Children.Add(folder);
-        var report = Ui.Btn(L.T("Fout melden…"), "", "🐞");
-        report.Margin = new Thickness(8, 0, 0, 0);
-        report.Click += (_, _) => new BugReportWindow { Owner = this }.ShowDialog();
-        top.Children.Add(report);
-        Grid.SetColumn(top, 1);
-        header.Children.Add(top);
-        root.Children.Add(header);
+        var main = new Grid { Margin = new Thickness(32, 0, 32, 0) };
+        main.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        main.RowDefinitions.Add(new RowDefinition());
+        main.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        _pageTitle.Margin = new Thickness(0, 34, 0, 12);
+        main.Children.Add(_pageTitle);
 
-        var body = new Grid { Margin = new Thickness(24, 0, 24, 0) };
+        var body = new Grid();
         body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(520) });
         body.ColumnDefinitions.Add(new ColumnDefinition());
-        BuildForm();
         body.Children.Add(_tabs);
         var preview = BuildPreview();
         Grid.SetColumn(preview, 1);
         body.Children.Add(preview);
         Grid.SetRow(body, 1);
-        root.Children.Add(body);
+        main.Children.Add(body);
 
-        var footer = Ui.WithCredit(BuildFooter(), RunStatus());
+        var footer = BuildFooter();
         Grid.SetRow(footer, 2);
-        root.Children.Add(footer);
+        main.Children.Add(footer);
+        Grid.SetColumn(main, 1);
+        root.Children.Add(main);
+        Look.OwnTitleBar(this, root);
 
         Content = root;
         LoadValues();
@@ -135,7 +114,7 @@ internal sealed class SettingsWindow : Window
         var value = new TextBlock
         {
             Width = 64, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center,
-            Foreground = Ui.Text, FontWeight = FontWeights.SemiBold,
+            Foreground = Ui.Text, FontFamily = Look.Strong, FontWeight = FontWeights.SemiBold,
         };
         slider.ValueChanged += (_, _) => value.Text = format(slider.Value);
         var dock = new DockPanel { Margin = new Thickness(0, 4, 0, 0) };
@@ -146,38 +125,68 @@ internal sealed class SettingsWindow : Window
         return slider;
     }
 
-    static StackPanel Section(string title, string icon, out StackPanel content)
-    {
-        content = new StackPanel();
-        var sp = new StackPanel();
-        sp.Children.Add(Ui.CardTitle(title, icon));
-        sp.Children.Add(content);
-        return sp;
-    }
+    readonly TabControl _tabs = new TabControl { ItemContainerStyle = (Style)Application.Current.FindResource("PageItem") }.Style("Pages");
+    readonly TextBlock _pageTitle = new() { FontFamily = Look.Heading, FontSize = 26, FontWeight = FontWeights.SemiBold };
+    readonly List<RadioButton> _nav = new();
 
-    readonly TabControl _tabs = new();
-
-    /// <summary>Nieuw tabblad; geeft het paneel terug waar de kaarten in komen.</summary>
-    StackPanel AddTab(string title)
+    /// <summary>Nieuwe bladzijde, met een knop in het zijpaneel; geeft het paneel terug waar de regels in komen.</summary>
+    StackPanel AddTab(string title, string icon)
     {
         var panel = new StackPanel();
+        int index = _tabs.Items.Count;
         _tabs.Items.Add(new TabItem
         {
-            Header = new TextBlock { Text = title, FontWeight = FontWeights.SemiBold },
-            // Eigen tekstkleur: anders erven de labels de (blauwe) kleur van het tabblad.
-            Content = new ScrollViewer { Content = panel, Foreground = Ui.Text, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(0, 0, 12, 0) },
+            Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(0, 0, 24, 0) },
         });
         System.Windows.Automation.AutomationProperties.SetName((TabItem)_tabs.Items[^1], title);
+        var nav = Look.Nav(title, icon);
+        nav.GroupName = "Bladzijden";
+        nav.Checked += (_, _) => _tabs.SelectedIndex = index;
+        _nav.Add(nav);
         return panel;
+    }
+
+    /// <summary>Zijpaneel: naam van de app, de bladzijden, knoppen naar andere vensters en onderaan de versie.</summary>
+    UIElement BuildSide()
+    {
+        var dock = new DockPanel();
+        var traces = Look.Traces();
+        DockPanel.SetDock(traces, Dock.Bottom);
+        dock.Children.Add(traces);
+        var about = new StackPanel { Margin = new Thickness(24, 8, 16, 4) };
+        about.Children.Add(RunStatus());
+        about.Children.Add(Ui.Help("Created by Roos Works"));
+        DockPanel.SetDock(about, Dock.Bottom);
+        dock.Children.Add(about);
+
+        var top = new StackPanel();
+        top.Children.Add(Look.AppName());
+        foreach (var n in _nav) top.Children.Add(n);
+        top.Children.Add(Look.Line(12, 12));
+        top.Children.Add(Look.NavButton(L.T("What's new?"), "News", L.T("Alle wijzigingen per versie"), () => new ChangelogWindow { Owner = this }.ShowDialog()));
+        top.Children.Add(Look.NavButton(L.T("Handleiding"), "Guide", L.T("Korte uitleg van het programma en de functies"), () => new GuideWindow(_app.Settings) { Owner = this }.ShowDialog()));
+        top.Children.Add(Look.NavButton(L.T("Settings Folder"), "Folder", L.T("De map met je instellingen, commands en back-ups openen"), () => _app.OpenConfigFolder()));
+        top.Children.Add(Look.NavButton(L.T("Fout melden…"), "Report", null, () => new BugReportWindow { Owner = this }.ShowDialog()));
+        dock.Children.Add(new ScrollViewer { Content = top, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+
+        void Follow()
+        {
+            if (_tabs.SelectedIndex < 0) return;
+            _nav[_tabs.SelectedIndex].IsChecked = true;
+            _pageTitle.Text = (string)_nav[_tabs.SelectedIndex].Content;
+        }
+        _tabs.SelectionChanged += (_, e) => { if (ReferenceEquals(e.OriginalSource, _tabs)) Follow(); };
+        _tabs.SelectedIndex = 0;
+        Follow();
+        return new Border { Background = Ui.Side, Child = dock };
     }
 
     void BuildForm()
     {
-        var generalTab = AddTab(L.T("Algemeen"));
-        var p = AddTab(L.T("Sneltoets"));
+        var general = AddTab(L.T("Algemeen"), "Settings");
 
         // ---- Sneltoets
-        p.Children.Add(Ui.Card(Section(L.T("Sneltoets"), "⌨", out var hk)));
+        var hk = AddTab(L.T("Sneltoets"), "Keyboard");
         hk.Children.Add(Ui.Row(L.T("Wiel openen met"),
             BuildHotkeyField(out _hotkeyBox, out _hotkeyHint, () => _w.Hotkey, v => _w.Hotkey = v, isCancel: false)));
 
@@ -194,7 +203,6 @@ internal sealed class SettingsWindow : Window
             "De toets is alleen tijdens het typen in gebruik; daarbuiten werkt hij gewoon zoals altijd.")));
 
         // ---- Algemeen
-        generalTab.Children.Add(Ui.Card(Section(L.T("Algemeen"), "⚙", out var general)));
         _language = new ComboBox { ItemTemplate = Flags.Template() };
         _language.Items.Add(new LanguageChoice(Flags.Windows, L.F($"Taal van Windows volgen (nu: {L.Languages.First(l => l.Code == L.Resolve(L.FollowWindows)).Name})")));
         foreach (var l in L.Languages) _language.Items.Add(new LanguageChoice(Flags.Get(l.Code), l.Name));
@@ -204,13 +212,13 @@ internal sealed class SettingsWindow : Window
                 _w.Language = _language.SelectedIndex == 0 ? L.FollowWindows : L.Languages[_language.SelectedIndex - 1].Code;
         };
         general.Children.Add(Ui.Row(L.T("Taal"), _language, L.T("Actief na Opslaan. Namen van je eigen knoppen en de licentie worden niet vertaald.")));
-        var edit = Ui.Btn(L.T("Commands bewerken…"), "Primary", "✏");
+        var edit = Ui.Btn(L.T("Commands bewerken…"), "Primary");
         edit.HorizontalAlignment = HorizontalAlignment.Left;
         edit.Click += (_, _) => _app.EditCommands();
         general.Children.Add(Ui.Row(L.T("Commands"), edit, L.T("Mappen, commands, websites, programma's, servers en klembordknoppen toevoegen, wijzigen en ordenen.")));
-        var import = Ui.Btn(L.T("Importeren…"), "", "📥");
+        var import = Ui.Btn(L.T("Importeren…"));
         import.Click += (_, _) => _app.ImportCommands();
-        var export = Ui.Btn(L.T("Exporteren…"), "", "📤");
+        var export = Ui.Btn(L.T("Exporteren…"));
         export.Margin = new Thickness(8, 0, 0, 0);
         export.Click += (_, _) => { if (CommandEditorWindow.ExportWithDialog(this, _app.Commands) != null) Ui.ShowToast((Grid)Content, L.T("Commands geëxporteerd")); };
         var transfer = new StackPanel { Orientation = Orientation.Horizontal };
@@ -224,11 +232,11 @@ internal sealed class SettingsWindow : Window
         var inst = new StackPanel();
         if (Setup.RunningFromInstallDir)
         {
-            inst.Children.Add(new Border
+            inst.Children.Add(new CutBorder
             {
                 Background = Ui.B("SuccessBg"), CornerRadius = new CornerRadius(6), Padding = new Thickness(9, 3, 9, 4), Margin = new Thickness(0, 5, 0, 0),
                 HorizontalAlignment = HorizontalAlignment.Left,
-                Child = new TextBlock { Text = L.T("✓  Geïnstalleerd"), Foreground = Ui.Success, FontWeight = FontWeights.SemiBold },
+                Child = new TextBlock { Text = L.T("✓  Geïnstalleerd"), Foreground = Ui.Success, FontFamily = Look.Strong, FontWeight = FontWeights.SemiBold },
             });
             inst.Children.Add(Ui.Help(Setup.InstallDir));
             var un = Ui.Btn(L.T("Verwijderen…"), "Danger");
@@ -242,16 +250,16 @@ internal sealed class SettingsWindow : Window
             inst.Children.Add(new TextBlock
             {
                 Text = Setup.IsInstalled ? L.F($"Losse kopie (versie {Setup.InstalledVersion?.ToString(3)} is geïnstalleerd)") : L.T("Niet geïnstalleerd (losse kopie)"),
-                FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 7, 0, 0), TextWrapping = TextWrapping.Wrap,
+                FontFamily = Look.Strong, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 7, 0, 0), TextWrapping = TextWrapping.Wrap,
             });
-            var ins = Ui.Btn(Setup.IsInstalled ? L.T("Deze versie installeren…") : L.T("Installeren…"), "Primary", "📦");
+            var ins = Ui.Btn(Setup.IsInstalled ? L.T("Deze versie installeren…") : L.T("Installeren…"));
             ins.HorizontalAlignment = HorizontalAlignment.Left;
             ins.Margin = new Thickness(0, 8, 0, 0);
             ins.Click += (_, _) => { Close(); _app.InstallFromSettings(); };
             inst.Children.Add(ins);
         }
         general.Children.Add(Ui.Row(L.T("Installatie"), inst));
-        var check = Ui.Btn(L.T("Controleren op updates"), "", "🔄");
+        var check = Ui.Btn(L.T("Controleren op updates"));
         check.HorizontalAlignment = HorizontalAlignment.Left;
         var checkResult = Ui.Help(L.F($"Je gebruikt versie {Setup.CurrentVersionText}. Er wordt ook automatisch gecontroleerd."));
         check.Click += async (_, _) =>
@@ -271,8 +279,7 @@ internal sealed class SettingsWindow : Window
         general.Children.Add(Ui.Row(L.T("Licentie"), license, L.T("Vrije software onder de GPL 3.0.\n© 2026 Roos Works")));
 
         // ---- Wiel
-        p = AddTab(L.T("Wiel"));
-        p.Children.Add(Ui.Card(Section(L.T("Wiel"), "🎯", out var wheel)));
+        var wheel = AddTab(L.T("Wiel"), "Wheel");
         _screen = new ComboBox();
         _screen.SelectionChanged += (_, _) => { if (!_loading && _screen.SelectedItem is ComboBoxItem { Tag: string v }) _w.WheelScreen = v; };
         wheel.Children.Add(Ui.Row(L.T("Openen op"), _screen,
@@ -303,8 +310,7 @@ internal sealed class SettingsWindow : Window
         wheel.Children.Add(Ui.Row(L.T("Grootte"), sizeStack));
 
         // ---- Weergave
-        p = AddTab(L.T("Weergave"));
-        p.Children.Add(Ui.Card(Section(L.T("Weergave"), "🎨", out var look)));
+        var look = AddTab(L.T("Weergave"), "Display");
         _uiTheme = new ComboBox();
         _uiTheme.Items.Add(L.T("☀  Licht"));
         _uiTheme.Items.Add(L.T("🌙  Donker"));
@@ -352,7 +358,7 @@ internal sealed class SettingsWindow : Window
         _font.ItemsSource = FontList.Readable.Value;
         var itemFactory = new FrameworkElementFactory(typeof(TextBlock));
         itemFactory.SetBinding(TextBlock.TextProperty, new Binding("."));
-        itemFactory.SetBinding(TextBlock.FontFamilyProperty, new Binding("."));
+        itemFactory.SetBinding(TextBlock.FontFamilyProperty, new Binding(".") { Converter = new FontConverter() });
         _font.ItemTemplate = new DataTemplate { VisualTree = itemFactory };
         _font.ItemsPanel = new ItemsPanelTemplate(new FrameworkElementFactory(typeof(VirtualizingStackPanel)));
         _font.SelectionChanged += (_, _) => { if (!_loading && _font.SelectedItem is string f) { _w.FontFamily = f; RefreshPreview(); } };
@@ -379,8 +385,7 @@ internal sealed class SettingsWindow : Window
         look.Children.Add(Ui.Row(L.T("Opties"), checks));
 
         // ---- Plakken
-        p = AddTab(L.T("Plakken"));
-        p.Children.Add(Ui.Card(Section(L.T("Plakken"), "📋", out var paste)));
+        var paste = AddTab(L.T("Plakken"), "Paste");
         _target = new ComboBox();
         _target.Items.Add(L.T("Laatst actieve venster"));
         _target.Items.Add(L.T("Klik om de plek te kiezen (zoals ClickPaste)"));
@@ -423,8 +428,7 @@ internal sealed class SettingsWindow : Window
             L.T("Alleen bij toetsenbord-emulatie. Kies 'Langzaam' of 'Normaal' voor trage systemen zoals VM-consoles.")));
 
         // ---- Rechtermuisknop
-        p = AddTab(L.T("Rechtsklik"));
-        p.Children.Add(Ui.Card(Section(L.T("Rechtermuisknop"), "🖱", out var right)));
+        var right = AddTab(L.T("Rechtsklik"), "Mouse");
         _rcOn = new CheckBox { Content = L.T("Openen in een nieuw PowerShell-venster") };
         _rcOn.Click += (_, _) => { _w.RightClickTerminal = _rcOn.IsChecked == true; UpdateRightClick(); RefreshPreview(); };
         right.Children.Add(Ui.Row(L.T("Rechtsklik"), _rcOn,
@@ -443,7 +447,7 @@ internal sealed class SettingsWindow : Window
     UIElement BuildPreview()
     {
         var dock = new DockPanel();
-        var title = Ui.CardTitle(L.T("Voorbeeld"), "👁");
+        var title = Ui.CardTitle(L.T("Voorbeeld"));
         DockPanel.SetDock(title, Dock.Top);
         dock.Children.Add(title);
         var help = Ui.Help(L.T("Klik op een knop om hem te bewerken in de command-editor."));
@@ -451,12 +455,7 @@ internal sealed class SettingsWindow : Window
         dock.Children.Add(help);
 
         var stage = new Grid { ClipToBounds = true };
-        stage.Children.Add(new Border
-        {
-            CornerRadius = new CornerRadius(10),
-            Background = new LinearGradientBrush(Color.FromRgb(0x1E, 0x3A, 0x5F), Color.FromRgb(0x4A, 0x3B, 0x6B), 35),
-        });
-        _dimOverlay.RadiusX = _dimOverlay.RadiusY = 10;
+        stage.Children.Add(Look.Stage());
         stage.Children.Add(_dimOverlay);
         stage.Children.Add(new Viewbox
         {
@@ -475,20 +474,22 @@ internal sealed class SettingsWindow : Window
         };
         _preview.MouseLeave += (_, _) => _preview.HoverIndex = -1;
         dock.Children.Add(stage);
-        return Ui.Card(dock, new Thickness(0));
+        dock.Margin = new Thickness(16, 0, 0, 0);
+        return dock;
     }
 
-    /// <summary>Versie en rechten, onder de knop Standaardwaarden.</summary>
+    /// <summary>Versie en rechten, onderin het zijpaneel.</summary>
     static TextBlock RunStatus() => new()
     {
+        Foreground = Ui.Muted, FontSize = 12, TextWrapping = TextWrapping.Wrap,
         Text = L.F($"Versie {Setup.CurrentVersionText}  ·  {(App.IsElevated ? L.T("Draait als administrator") : L.T("Draait zonder administratorrechten"))}"),
         ToolTip = App.IsElevated ? null : L.T("Typen in vensters die als administrator draaien kan dan niet. Kies zo nodig 'Opnieuw starten als administrator' in het menu van het systeemvak-icoon."),
     };
 
     UIElement BuildFooter()
     {
-        var bar = new DockPanel { Margin = new Thickness(24, 12, 24, 18), LastChildFill = false };
-        var defaults = Ui.Btn(L.T("Standaardwaarden"), "", "↺");
+        var bar = new DockPanel { Margin = new Thickness(0, 16, 0, 22), LastChildFill = false };
+        var defaults = Ui.Btn(L.T("Standaardwaarden"));
         defaults.Click += (_, _) =>
         {
             _w = new AppSettings { Hotkey = _w.Hotkey, CancelHotkey = _w.CancelHotkey, StartWithWindows = _w.StartWithWindows, Language = _w.Language };
@@ -646,7 +647,7 @@ internal sealed class SettingsWindow : Window
                 Effect = new System.Windows.Media.Effects.DropShadowEffect { Color = c.Line, BlurRadius = 9, ShadowDepth = 0, Opacity = 0.9 },
             };
             // Donkere ondergrond: zo zijn ook geel en wit goed zichtbaar in het lichte thema.
-            var ring = new Border
+            var ring = new CutBorder
             {
                 Width = 36, Height = 36, CornerRadius = new CornerRadius(18), BorderThickness = new Thickness(2.5),
                 Background = new SolidColorBrush(Color.FromRgb(0x12, 0x12, 0x2A)), BorderBrush = Brushes.Transparent, Child = dot,
@@ -777,12 +778,12 @@ internal sealed class SettingsWindow : Window
         return scroll.ViewportHeight - ((FrameworkElement)scroll.Content).DesiredSize.Height;
     }
 
-    /// <summary>Alleen voor de --render ontwikkelmodus: plek van de kaart op het open tabblad.</summary>
+    /// <summary>Alleen voor de --render ontwikkelmodus: plek van de regels op de open bladzijde.</summary>
     internal Rect CardBounds()
     {
-        var card = (FrameworkElement)((StackPanel)((ScrollViewer)((TabItem)_tabs.SelectedItem).Content).Content).Children[0];
+        var card = (FrameworkElement)((ScrollViewer)((TabItem)_tabs.SelectedItem).Content).Content;
         card.UpdateLayout();
-        return card.TransformToAncestor((Visual)Content).TransformBounds(new Rect(0, 0, card.ActualWidth, card.ActualHeight));
+        return card.TransformToAncestor((Visual)Content).TransformBounds(new Rect(-12, -8, card.ActualWidth + 24, card.DesiredSize.Height + 16));
     }
 
     /// <summary>Alleen voor de --render ontwikkelmodus.</summary>
@@ -859,7 +860,7 @@ internal sealed class SettingsWindow : Window
     {
         var theme = Themes.Get(s);
         _preview.Configure(s, theme);
-        _dimOverlay.Fill = new SolidColorBrush(s.DimScreen ? theme.Backdrop : Colors.Transparent);
+        _dimOverlay.Background = new SolidColorBrush(s.DimScreen ? theme.Backdrop : Colors.Transparent);
     }
 
     /// <summary>Klik in het voorbeeld. Met "laatst gebruikt" op plek 1 staan de knoppen niet op hun eigen plek: zoek die dan op.</summary>
@@ -935,7 +936,7 @@ internal sealed class SettingsWindow : Window
     {
         var box = new TextBox
         {
-            IsReadOnly = true, IsReadOnlyCaretVisible = false, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand, FontSize = 14,
+            IsReadOnly = true, IsReadOnlyCaretVisible = false, FontFamily = Look.Strong, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand, FontSize = 14,
         };
         var hint = Ui.Help(HotkeyIdle);
         string capturing = isCancel ? L.T("Klik ergens anders om te stoppen.") : L.T("Esc = stoppen zonder wijziging");
@@ -1070,4 +1071,4 @@ internal sealed class PreviewComboBox : ComboBox
         item = new PreviewComboItem(() => { if (item.Content is string s) Highlighted?.Invoke(s); });
         return item;
     }
-}
+}

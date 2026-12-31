@@ -15,6 +15,7 @@ internal static class FontList
     public static readonly Lazy<List<string>> Readable = new(() => Fonts.SystemFontFamilies
         .Where(f => !f.Source.Contains('#') && HasLetters(f))
         .Select(f => f.Source)
+        .Concat(Look.OwnFonts)
         .Distinct(StringComparer.OrdinalIgnoreCase)
         .OrderBy(s => s, StringComparer.CurrentCultureIgnoreCase)
         .ToList());
@@ -31,4 +32,4 @@ internal static class FontList
         }
         catch { return false; } // beschadigd lettertype
     }
-}
+}

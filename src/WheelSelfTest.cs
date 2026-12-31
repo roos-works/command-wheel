@@ -341,4 +341,4 @@ internal static class WheelSelfTest
         }
         finally { Directory.Delete(dir, true); }
     }
-}
+}

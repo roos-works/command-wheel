@@ -97,7 +97,7 @@ internal sealed class BackupWindow : Window
 
         int count = CommandEditorWindow.CountAll(e.Commands);
         var info = new StackPanel();
-        info.Children.Add(new TextBlock { Text = When(e.SavedAt), FontWeight = FontWeights.SemiBold });
+        info.Children.Add(new TextBlock { Text = When(e.SavedAt), FontFamily = Look.Strong, FontWeight = FontWeights.SemiBold });
         var names = Ui.Help($"{count} {(count == 1 ? L.T("onderdeel") : L.T("onderdelen"))}: " + string.Join(", ", e.Commands.Where(i => !i.IsPlaceholder).Select(i => i.DisplayLabel)));
         names.TextWrapping = TextWrapping.NoWrap;
         names.TextTrimming = TextTrimming.CharacterEllipsis;

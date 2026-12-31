@@ -1,6 +1,6 @@
 ROOS WORKS COMMAND WHEEL
 ========================
-Versie : 1.23.0
+Versie : 1.24.0
 Datum  : 31-12-2026
 
 Radiaal selectiewiel (zoals een wapenwiel in games) dat op de achtergrond draait.
@@ -9,14 +9,15 @@ laatst actieve venster, of op een plek die je aanklikt. Een knop kan ook een vas
 een website openen, een programma starten of via RDP met een server verbinden.
 
 
-WIJZIGINGEN IN DEZE VERSIE (1.23.0, Windows)
+WIJZIGINGEN IN DEZE VERSIE (1.24.0, Windows)
 --------------------------------------------
-- Eerste start: kies een leeg wiel of een gevuld wiel voor jouw soort werk (Basis, Systeembeheer,
-  Netwerkbeheer, Helpdesk, Kantoor of Klantenservice).
-- Opnieuw beginnen in de command-editor biedt dezelfde keuze.
+- Alle vensters hebben dezelfde vormgeving als Shutdown Timer en Share Manager, met een zijpaneel in
+  Instellingen en de command-editor.
+- Nieuwe wielstijl Roos Works (Instellingen > Weergave). De standaardstijl blijft Modern.
 
 VERSIEGESCHIEDENIS
 ------------------
+1.24.0 31-12-2026 Vormgeving van de andere Roos Works-apps en wielstijl Roos Works.
 1.23.0 31-12-2026 Keuze voor een leeg of gevuld wiel bij de eerste start, met zes sets.
 1.22.1 28-12-2026 Gebruiksberichten en fout melden.
 1.21.0 28-12-2026 Standaardteksten met opmaak, plek toevoegen in de command-editor.
@@ -81,7 +82,7 @@ app\Roos Works Command Wheel.exe  Het gebouwde programma (niet in Git).
 README.md                         Voorpagina op GitHub, met de downloadlink.
 updates\                          Wat de app ophaalt: version.json en de nieuwste exe.
 
-src\RoosWorksCommandWheel.csproj        Projectbestand (.NET 8, WPF), versie 1.23.0, single-file.
+src\RoosWorksCommandWheel.csproj        Projectbestand (.NET 8, WPF), versie 1.24.0, single-file.
 src\app.manifest                  DPI-instellingen en uitvoerniveau.
 src\wheel.ico                     Programma-icoon.
 src\Program.cs                    Startpunt.
@@ -124,6 +125,8 @@ src\WheelSelfTest.cs              Ontwikkelhulp: "--selftest-wheel <bestand>".
 src\CommandEditorWindow.cs        Grafische command-editor (methode, snelheid, sneltoets).
 src\SettingsWindow.cs             Instellingenvenster (blijft open na opslaan).
 src\Ui.cs                         Gedeelde vormgeving (licht/donker) en voettekst.
+src\Look.cs                       Huisstijl: afgeschuinde kaders, zijpaneel, eigen titelbalk, lettertypes.
+src\Fonts\                        Lettertypes Chakra Petch en Inter, met hun licentie.
 src\KeyboardEmulator.cs           Toetsenbord-emulatie met scancodes en snelheden.
 src\InputSender.cs                Venster op de voorgrond, klikken, typen/plakken.
 src\TerminalLauncher.cs           Opent PowerShell met een command erin (rechtsklik).

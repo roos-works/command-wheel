@@ -1,5 +1,15 @@
 # Neuigkeiten
 
+## 1.24 (31-12-2026)
+
+**Neu**
+
+- Radstil **Roos Works**: Marineblau mit Korallenrot, geraden Kanten und eigener Schriftart. Sie wählen ihn unter Einstellungen › Darstellung; Ihr aktueller Stil ändert sich nicht.
+
+**Geändert**
+
+- Einstellungen, der Befehlseditor und alle anderen Fenster haben dieselbe **Gestaltung** wie Shutdown Timer und Share Manager, mit einer Seitenleiste statt Registerkarten.
+
 ## 1.23 (31-12-2026)
 
 **Neu**

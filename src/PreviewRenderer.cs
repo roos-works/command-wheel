@@ -38,6 +38,9 @@ internal static class PreviewRenderer
         // 12 en 16 knoppen: wiel wordt automatisch groter, lege plekken zichtbaar
         Render(new AppSettings { SlotCount = 12 }, Themes.Get("Modern"), items, items.Count - 1, Path.Combine(outDir, "wiel-12-knoppen.png"));
         Render(new AppSettings { SlotCount = 16, Theme = "Klassiek" }, Themes.Get("Klassiek"), items, 3, Path.Combine(outDir, "wiel-16-knoppen.png"));
+        // De rechte zijden van de huisstijl volgen het aantal plekken
+        foreach (int slots in new[] { 4, 8, 16 })
+            Render(new AppSettings { SlotCount = slots, Theme = "Roos Works" }, Themes.Get("Roos Works"), items, 1, Path.Combine(outDir, $"huisstijl-{slots}-knoppen.png"));
 
         // Vensters
         // Voorbeeldwaarden voor de nieuwe opties

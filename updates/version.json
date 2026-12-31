@@ -1,31 +1,31 @@
 {
-    "version":  "1.23.0",
-    "file":  "Roos-Works-Command-Wheel-1.23.0.exe",
-    "sha256":  "73c9c4e860dcaf664d262c9633376abfa4ad6462c81c99d78528732c4ac2e6df",
+    "version":  "1.24.0",
+    "file":  "Roos-Works-Command-Wheel-1.24.0.exe",
+    "sha256":  "19191be398b13d02c92f09568abcd24355fc36ba5446ff755ed326e23951293b",
     "notes":  [
-                  "Bij de eerste start kies je hoe je begint: met een leeg wiel of een gevuld wiel voor jouw soort werk. Er zijn zes sets: Basis, Systeembeheer, Netwerkbeheer, Helpdesk, Kantoor en Klantenservice.",
-                  "Opnieuw beginnen… in de command-editor biedt dezelfde keuze en vervangt Resetten naar standaard. Bestaande knoppen blijven staan bij het bijwerken."
+                  "Wielstijl Roos Works: marineblauw met koraalrood, rechte zijden en een eigen lettertype. Je kiest hem bij Instellingen › Weergave; je huidige stijl verandert niet.",
+                  "Instellingen, de command-editor en alle andere vensters hebben dezelfde vormgeving als Shutdown Timer en Share Manager, met een zijpaneel in plaats van tabbladen."
               ],
     "notesByLanguage":  {
                             "de":  [
-                                       "Beim ersten Start wählen Sie, wie Sie beginnen: mit einem leeren Rad oder einem gefüllten Rad für Ihre Tätigkeit. Es gibt sechs Sets: Basis, Systemadministration, Netzwerkadministration, Helpdesk, Büro und Kundenservice.",
-                                       "Neu beginnen… im Befehlseditor bietet dieselbe Auswahl und ersetzt die bisherige Schaltfläche zum Zurücksetzen. Vorhandene Schaltflächen bleiben beim Aktualisieren erhalten."
+                                       "Radstil Roos Works: Marineblau mit Korallenrot, geraden Kanten und eigener Schriftart. Sie wählen ihn unter Einstellungen › Darstellung; Ihr aktueller Stil ändert sich nicht.",
+                                       "Einstellungen, der Befehlseditor und alle anderen Fenster haben dieselbe Gestaltung wie Shutdown Timer und Share Manager, mit einer Seitenleiste statt Registerkarten."
                                    ],
                             "en-US":  [
-                                          "On first start you choose how to begin: with an empty wheel or a filled wheel for your kind of work. There are six sets: Basic, System engineer, Network engineer, Helpdesk, Office and Customer service.",
-                                          "Start over… in the command editor offers the same choice and replaces the old reset button. Existing buttons stay as they are when you update."
+                                          "Wheel style Roos Works: navy with coral, straight edges and its own font. Choose it under Settings › Appearance; your current style does not change.",
+                                          "Settings, the command editor and all other windows have the same look as Shutdown Timer and Share Manager, with a side panel instead of tabs."
                                       ],
                             "en":  [
-                                       "On first start you choose how to begin: with an empty wheel or a filled wheel for your kind of work. There are six sets: Basic, System engineer, Network engineer, Helpdesk, Office and Customer service.",
-                                       "Start over… in the command editor offers the same choice and replaces the old reset button. Existing buttons stay as they are when you update."
+                                       "Wheel style Roos Works: navy with coral, straight edges and its own font. Choose it under Settings › Appearance; your current style does not change.",
+                                       "Settings, the command editor and all other windows have the same look as Shutdown Timer and Share Manager, with a side panel instead of tabs."
                                    ],
                             "es":  [
-                                       "En el primer inicio eliges cómo empezar: con una rueda vacía o una rueda con botones para tu tipo de trabajo. Hay seis conjuntos: Básico, Administración de sistemas, Administración de redes, Soporte técnico, Oficina y Atención al cliente.",
-                                       "Empezar de nuevo… en el editor de comandos ofrece la misma elección y sustituye al antiguo botón de restablecer. Los botones existentes se conservan al actualizar."
+                                       "Estilo de rueda Roos Works: azul marino con coral, bordes rectos y fuente propia. Lo eliges en Configuración › Apariencia; tu estilo actual no cambia.",
+                                       "La configuración, el editor de comandos y las demás ventanas tienen el mismo diseño que Shutdown Timer y Share Manager, con un panel lateral en lugar de pestañas."
                                    ],
                             "fr":  [
-                                       "Au premier démarrage, vous choisissez comment commencer : avec une roue vide ou une roue remplie pour votre type de travail. Il y a six jeux : Base, Administration système, Administration réseau, Support informatique, Bureau et Service client.",
-                                       "Recommencer… dans l\u0027éditeur de commandes propose le même choix et remplace l\u0027ancien bouton de réinitialisation. Les boutons existants sont conservés lors de la mise à jour."
+                                       "Style de roue Roos Works : bleu marine et corail, arêtes droites et police dédiée. Vous le choisissez dans Paramètres › Affichage ; votre style actuel ne change pas.",
+                                       "Les paramètres, l’éditeur de commandes et toutes les autres fenêtres ont la même présentation que Shutdown Timer et Share Manager, avec un panneau latéral au lieu des onglets."
                                    ]
                         }
 }

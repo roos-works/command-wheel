@@ -28,7 +28,8 @@ internal sealed class CommandEditorWindow : Window
     readonly Dictionary<CommandItem, TreeViewItem> _nodes = new();
     readonly HashSet<CommandItem> _expanded = new();
     EmptySlot? _emptySlot;
-    readonly ContentControl _detailHost = new();
+    readonly ContentControl _detailHost = new() { Focusable = false, Margin = new Thickness(0, 0, 20, 0) };
+    readonly Grid _traces = Look.Traces();
     readonly WheelControl _preview = new();
     readonly TextBlock _ringInfo = new() { Foreground = Ui.Muted, FontSize = 12, Margin = new Thickness(0, 0, 0, 8) };
     readonly TextBlock _breadcrumb = new() { Foreground = Brushes.White, Opacity = 0.9, FontSize = 13 };
@@ -38,13 +39,13 @@ internal sealed class CommandEditorWindow : Window
     CommandItem? _selected;
     bool _dirty, _rebuilding;
     TextBox? _nameBox;
-    readonly Button _undoButton = Ui.Btn(L.T("Ongedaan maken"), "", "↶"), _redoButton = Ui.Btn(L.T("Opnieuw"), "", "↷");
+    readonly Button _undoButton = Ui.Btn(L.T("Ongedaan maken")), _redoButton = Ui.Btn(L.T("Opnieuw"));
 
     /// <summary>Aantal plekken per ring. Een toegevoegde plek komt pas bij Opslaan in de instellingen.</summary>
     int Slots { get; set; }
     /// <summary>Het aantal volgens de instellingen, zoals de editor dat het laatst zag.</summary>
     int _settingSlots;
-    readonly Button _grow = Ui.Btn(L.T("Plek toevoegen"), "", "＋"), _growPreview = Ui.Btn("", "Primary", "＋");
+    readonly Button _grow = Ui.Btn(L.T("Plek toevoegen")), _growPreview = Ui.Btn("", "Primary", "＋");
 
     public CommandEditorWindow(App app)
     {
@@ -56,60 +57,73 @@ internal sealed class CommandEditorWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
         var root = new Grid();
-        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        root.RowDefinitions.Add(new RowDefinition());
-        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(400) });
+        root.ColumnDefinitions.Add(new ColumnDefinition());
+        root.Children.Add(BuildTreeSide());
 
-        var header = (StackPanel)Ui.PageHeader(L.T("Commands bewerken"),
-            L.T("Stel je wiel samen: maak mappen, voeg commands, websites, programma's en servers toe en zie direct het resultaat."));
-        root.Children.Add(header);
+        var main = new Grid { Margin = new Thickness(32, 0, 32, 0) };
+        main.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        main.RowDefinitions.Add(new RowDefinition());
+        main.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+        var title = new TextBlock
+        {
+            Text = L.T("Commands bewerken"), FontFamily = Look.Heading, FontSize = 26, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 34, 0, 18), VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left,
+        };
+        main.Children.Add(title);
         var transfer = new StackPanel
         {
             Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0, 6, 24, 0),
+            Margin = new Thickness(0, 34, 0, 18),
         };
-        var import = Ui.Btn(L.T("Importeren…"), "", "📥");
+        var import = Ui.Btn(L.T("Importeren…"));
         import.ToolTip = L.T("Een set commands uit een bestand laden");
         import.Click += (_, _) => Import();
-        var export = Ui.Btn(L.T("Exporteren…"), "", "📤");
+        var export = Ui.Btn(L.T("Exporteren…"));
         export.ToolTip = L.T("Deze set commands in een bestand bewaren");
         export.Margin = new Thickness(8, 0, 0, 0);
         export.Click += (_, _) => Export();
-        var backups = Ui.Btn(L.T("Restore"), "Primary", "🕒");
+        var backups = Ui.Btn(L.T("Restore"));
         backups.ToolTip = L.T("Een eerder opgeslagen set terugzetten");
         backups.Margin = new Thickness(0, 0, 8, 0);
         backups.Click += (_, _) => RestoreBackup();
         transfer.Children.Add(backups);
         transfer.Children.Add(import);
         transfer.Children.Add(export);
-        root.Children.Add(transfer);
+        main.Children.Add(transfer);
 
-        var body = new Grid { Margin = new Thickness(24, 0, 24, 0) };
-        body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(400) });
+        var body = new Grid();
         body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.25, GridUnitType.Star), MinWidth = 420 });
         body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        var treeCard = BuildTreeCard();
-        var detailCard = Ui.Card(_detailHost, new Thickness(12, 0, 12, 0));
-        var previewCard = BuildPreviewCard();
-        Grid.SetColumn(detailCard, 1);
-        Grid.SetColumn(previewCard, 2);
-        body.Children.Add(treeCard);
-        body.Children.Add(detailCard);
-        body.Children.Add(previewCard);
+        var preview = BuildPreviewSide();
+        Grid.SetColumn(preview, 1);
+        body.Children.Add(_detailHost);
+        body.Children.Add(preview);
         Grid.SetRow(body, 1);
-        root.Children.Add(body);
-        // Smal venster (klein laptopscherm): zonder voorbeeld en ondertitel, zodat het bewerken zelf genoeg ruimte houdt.
+        main.Children.Add(body);
+        // Smal venster (klein laptopscherm): zonder voorbeeld, zodat het bewerken zelf genoeg ruimte houdt.
         root.SizeChanged += (_, e) =>
         {
             bool narrow = e.NewSize.Width < 1080;
-            previewCard.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
-            header.Children[1].Visibility = e.NewSize.Width < 1300 ? Visibility.Collapsed : Visibility.Visible; // anders loopt hij door de knoppen
-            body.ColumnDefinitions[2].Width = narrow ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
+            preview.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
+            body.ColumnDefinitions[1].Width = narrow ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
+            // Opgemeten, want de knoppen zijn niet in elke taal even breed.
+            title.Visibility = Visibility.Visible;
+            title.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            transfer.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            if (title.DesiredSize.Width + transfer.DesiredSize.Width + 16 > e.NewSize.Width - 464) title.Visibility = Visibility.Collapsed;
+            _undoButton.Content = narrow ? Glyph("\uE7A7") : L.T("Ongedaan maken");
+            _redoButton.Content = narrow ? Glyph("\uE7A6") : L.T("Opnieuw");
+            _status.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
+            _traces.Visibility = e.NewSize.Height < 800 ? Visibility.Collapsed : Visibility.Visible;
         };
 
-        var footer = Ui.WithCredit(BuildFooter());
+        var footer = BuildFooter();
         Grid.SetRow(footer, 2);
-        root.Children.Add(footer);
+        main.Children.Add(footer);
+        Grid.SetColumn(main, 1);
+        root.Children.Add(main);
+        Look.OwnTitleBar(this, root);
         Content = root;
 
         PreviewKeyDown += OnPreviewKeyDown;
@@ -149,18 +163,18 @@ internal sealed class CommandEditorWindow : Window
     /// <summary>Grote knop met icoon, naam en korte uitleg, voor een lege plek.</summary>
     internal static Button Tile(string text, string icon, string about, bool primary)
     {
-        var badge = new Border
+        var badge = new CutBorder
         {
             Width = 44, Height = 44, CornerRadius = new CornerRadius(12), Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center,
             Background = primary ? Ui.Accent : Ui.BadgeBg,
             Child = new TextBlock
             {
-                Text = icon, FontFamily = Ui.IconFont, FontSize = 21, Foreground = primary ? Brushes.White : Ui.Accent,
+                Text = icon, FontFamily = Ui.IconFont, FontSize = 21, Foreground = primary ? Ui.B("OnAccent") : Ui.Accent,
                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
             },
         };
         var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        words.Children.Add(new TextBlock { Text = text, FontSize = 15, FontWeight = FontWeights.SemiBold });
+        words.Children.Add(new TextBlock { Text = text, FontFamily = Look.Heading, FontSize = 16, FontWeight = FontWeights.SemiBold });
         words.Children.Add(new TextBlock { Text = about, FontSize = 12, Foreground = Ui.Muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) });
         var row = new DockPanel();
         DockPanel.SetDock(badge, Dock.Left);
@@ -174,13 +188,14 @@ internal sealed class CommandEditorWindow : Window
 
     // ---- Opbouw ---------------------------------------------------------------
 
-    UIElement BuildTreeCard()
+    /// <summary>Zijpaneel met de indeling van het wiel.</summary>
+    UIElement BuildTreeSide()
     {
         var dock = new DockPanel();
 
         var top = new StackPanel();
         DockPanel.SetDock(top, Dock.Top);
-        top.Children.Add(Ui.CardTitle(L.T("Indeling"), "🗂"));
+        top.Children.Add(Ui.CardTitle(L.T("Indeling")));
         top.Children.Add(_ringInfo);
         var how = Ui.Help(L.T("Klik op een lege plek om er iets neer te zetten."));
         how.Margin = new Thickness(0, -4, 0, 10);
@@ -229,21 +244,28 @@ internal sealed class CommandEditorWindow : Window
         };
         dock.Children.Add(_tree);
 
-        return Ui.Card(dock, new Thickness(0));
+        var side = new DockPanel();
+        var name = Look.AppName();
+        DockPanel.SetDock(name, Dock.Top);
+        side.Children.Add(name);
+        DockPanel.SetDock(_traces, Dock.Bottom);
+        side.Children.Add(_traces);
+        side.Children.Add(new Border { Child = dock, Padding = new Thickness(24, 4, 14, 14) });
+        return new Border { Background = Ui.Side, Child = side };
     }
 
 
-    /// <summary>Alleen voor de --render ontwikkelmodus: de kaart Indeling, tot deze hoogte.</summary>
+    /// <summary>Alleen voor de --render ontwikkelmodus: de indeling in het zijpaneel, tot deze hoogte.</summary>
     internal Rect TreeBounds(double height)
     {
         var card = (FrameworkElement)((FrameworkElement)_tree.Parent).Parent;
         return new Rect(card.TranslatePoint(new Point(0, 0), (UIElement)Content), new Size(card.ActualWidth, height));
     }
 
-    UIElement BuildPreviewCard()
+    FrameworkElement BuildPreviewSide()
     {
         var dock = new DockPanel();
-        var title = Ui.CardTitle(L.T("Voorbeeld"), "🎯");
+        var title = Ui.CardTitle(L.T("Voorbeeld"));
         DockPanel.SetDock(title, Dock.Top);
         dock.Children.Add(title);
         var help = Ui.Help(L.T("Klik op een knop om hem te bewerken, op een lege plek om er iets neer te zetten, " +
@@ -253,11 +275,7 @@ internal sealed class CommandEditorWindow : Window
         dock.Children.Add(help);
 
         var stage = new Grid();
-        stage.Children.Add(new Border
-        {
-            CornerRadius = new CornerRadius(10),
-            Background = new LinearGradientBrush(Color.FromRgb(0x1E, 0x3A, 0x5F), Color.FromRgb(0x4A, 0x3B, 0x6B), 35),
-        });
+        stage.Children.Add(Look.Stage());
         _breadcrumb.Margin = new Thickness(14, 10, 14, 0);
         _breadcrumb.VerticalAlignment = VerticalAlignment.Top;
         stage.Children.Add(_breadcrumb);
@@ -270,13 +288,15 @@ internal sealed class CommandEditorWindow : Window
         _preview.MouseLeftButtonUp += OnPreviewClick;
         stage.Children.Add(_growPreview);
         dock.Children.Add(stage);
-        return Ui.Card(dock, new Thickness(0));
+        return dock;
     }
+
+    static TextBlock Glyph(string icon) => new() { Text = icon, FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontWeight = FontWeights.Normal };
 
     UIElement BuildFooter()
     {
-        var bar = new DockPanel { Margin = new Thickness(24, 12, 24, 18), LastChildFill = false };
-        var defaults = Ui.Btn(L.T("Opnieuw beginnen…"), "", "↺");
+        var bar = new DockPanel { Margin = new Thickness(0, 16, 0, 22), LastChildFill = false };
+        var defaults = Ui.Btn(L.T("Opnieuw beginnen…"));
         defaults.ToolTip = L.T("Vervang alles door een leeg wiel of een kant-en-klare set");
         defaults.Click += (_, _) =>
         {
@@ -286,6 +306,8 @@ internal sealed class CommandEditorWindow : Window
         };
         DockPanel.SetDock(defaults, Dock.Left);
         bar.Children.Add(defaults);
+        System.Windows.Automation.AutomationProperties.SetName(_undoButton, L.T("Ongedaan maken"));
+        System.Windows.Automation.AutomationProperties.SetName(_redoButton, L.T("Opnieuw"));
         _undoButton.ToolTip = L.T("Laatste wijziging ongedaan maken (Ctrl+Z)");
         _undoButton.Click += (_, _) => Undo();
         _redoButton.ToolTip = L.T("Ongedaan gemaakte wijziging opnieuw uitvoeren (Ctrl+Y)");
@@ -717,7 +739,7 @@ internal sealed class CommandEditorWindow : Window
         return node;
     }
 
-    static Border NumberPill(int index, bool active = true) => new()
+    static Border NumberPill(int index, bool active = true) => new CutBorder
     {
         Background = active ? Ui.BadgeBg : Brushes.Transparent,
         BorderBrush = active ? Brushes.Transparent : Ui.CardBorder,
@@ -727,8 +749,8 @@ internal sealed class CommandEditorWindow : Window
         VerticalAlignment = VerticalAlignment.Center,
         Child = new TextBlock
         {
-            Text = (index + 1).ToString(), FontSize = 11.5, FontWeight = FontWeights.SemiBold,
-            Foreground = active ? Ui.Accent : Ui.Muted, HorizontalAlignment = HorizontalAlignment.Center,
+            Text = (index + 1).ToString(), FontSize = 11.5, FontFamily = Look.Strong, FontWeight = FontWeights.SemiBold,
+            Foreground = active ? Ui.Text : Ui.Muted, HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(5, 0, 5, 1),
         },
     };
@@ -774,7 +796,7 @@ internal sealed class CommandEditorWindow : Window
         var sp = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         sp.Children.Add(new TextBlock
         {
-            Text = it.DisplayLabel, FontWeight = it.IsGroup ? FontWeights.SemiBold : FontWeights.Normal,
+            Text = it.DisplayLabel, FontFamily = it.IsGroup ? Look.Strong : Look.Body, FontWeight = it.IsGroup ? FontWeights.SemiBold : FontWeights.Normal,
             TextTrimming = TextTrimming.CharacterEllipsis,
         });
         TextBlock sub;
@@ -806,17 +828,17 @@ internal sealed class CommandEditorWindow : Window
         g.Children.Add(badges);
         if (!it.IsGroup && !string.IsNullOrWhiteSpace(it.Hotkey))
         {
-            badges.Children.Add(new Border
+            badges.Children.Add(new CutBorder
             {
                 Background = Ui.BadgeBg, CornerRadius = new CornerRadius(5), Padding = new Thickness(6, 1, 6, 2),
                 Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
-                Child = new TextBlock { Text = "⌨ " + it.Hotkey, FontSize = 11, Foreground = Ui.Accent },
+                Child = new TextBlock { Text = "⌨ " + it.Hotkey, FontSize = 11, Foreground = Ui.Text },
                 ToolTip = L.T("Sneltoets voor dit command"),
             });
         }
         if (index >= Slots)
         {
-            var badge = new Border
+            var badge = new CutBorder
             {
                 Background = Ui.WarningBg, CornerRadius = new CornerRadius(5),
                 Padding = new Thickness(6, 1, 6, 2), Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
@@ -871,7 +893,7 @@ internal sealed class CommandEditorWindow : Window
         var tabs = new TabControl { Style = (Style)FindResource("SegmentTabs"), ItemContainerStyle = (Style)FindResource("SegmentTab") };
         foreach (var (title, content) in pages)
         {
-            var tab = new TabItem { Header = new TextBlock { Text = title, FontWeight = FontWeights.SemiBold }, Content = Scroll(content) };
+            var tab = new TabItem { Header = new TextBlock { Text = title, FontFamily = Look.Strong, FontWeight = FontWeights.SemiBold }, Content = Scroll(content) };
             System.Windows.Automation.AutomationProperties.SetName(tab, title);
             tabs.Items.Add(tab);
         }
@@ -891,7 +913,7 @@ internal sealed class CommandEditorWindow : Window
         {
             var slot = _emptySlot;
             var ep = new StackPanel();
-            ep.Children.Add(Ui.CardTitle(L.F($"Lege plek {slot.Index + 1}"), "⬚"));
+            ep.Children.Add(Ui.CardTitle(L.F($"Lege plek {slot.Index + 1}")));
             ep.Children.Add(Ui.Help(L.F($"Deze plek in '{RingName(slot.Ring)}' is nog leeg en staat in het wiel als \"(Leeg)\". Wat wil je hier neerzetten?")));
             var opts = new UniformGrid { Columns = 2, Margin = new Thickness(0, 14, -12, 0) };
             foreach (var (text, icon, _, about, create) in Kinds)
@@ -922,7 +944,6 @@ internal sealed class CommandEditorWindow : Window
         var run = new StackPanel();
         var where = it.IsGroup ? p : new StackPanel();
         string type = it.IsGroup ? L.T("Map") : it.IsClipboard ? L.T("Klembordknop") : it.IsWebsite ? L.T("Website") : it.IsProgram ? L.T("Programma") : it.IsRdp ? L.T("RDP-verbinding") : it.IsText ? L.T("Standaardtekst") : L.T("Command");
-        string typeIcon = KindIcon(it);
         bool opens = it.IsOpener;
 
         // Naam
@@ -1031,8 +1052,8 @@ internal sealed class CommandEditorWindow : Window
 
         if (!it.IsGroup)
         {
-            // Rood kader, zodat deze optie opvalt; het vinkje zelf wordt ook rood in plaats van blauw.
-            var confirmTitle = new TextBlock { Text = L.T("⚠  Riskant Command"), FontWeight = FontWeights.SemiBold, FontSize = 14, Foreground = Ui.B("DangerText") };
+            // Rood kader, zodat deze optie opvalt; de schakelaar zelf wordt ook rood.
+            var confirmTitle = new TextBlock { Text = L.T("⚠  Riskant Command"), FontFamily = Look.Strong, FontWeight = FontWeights.SemiBold, FontSize = 14, Foreground = Ui.B("DangerText") };
             var confirm = new CheckBox { Style = (Style)FindResource("DangerCheck"), Content = confirmTitle, IsChecked = it.Confirm == true };
             System.Windows.Automation.AutomationProperties.SetName(confirm, L.T("Riskant Command"));
             confirm.Click += (_, _) => { it.Confirm = confirm.IsChecked == true ? true : null; Changed(it); };
@@ -1041,10 +1062,10 @@ internal sealed class CommandEditorWindow : Window
             var riskHelp = Ui.Help(L.T("Vraagt eerst om bevestiging. Handig voor commands die iets herstarten of verwijderen. Geldt ook bij rechtsklik en bij de eigen sneltoets."));
             if (opens || it.IsText) riskHelp.Text = L.T("Vraagt eerst om bevestiging, ook bij de eigen sneltoets.");
             riskHelp.Foreground = Ui.Text;
-            riskHelp.Margin = new Thickness(27, 4, 0, 0);
+            riskHelp.Margin = new Thickness(46, 4, 0, 0);
             risk.Children.Add(riskHelp);
             // RDP heeft geen tabblad Uitvoeren: daar staan de extra opties op die plek.
-            (it.IsRdp ? where : run).Children.Add(new Border
+            (it.IsRdp ? where : run).Children.Add(new CutBorder
             {
                 Child = risk, Background = Ui.B("DangerHover"), BorderBrush = Ui.B("DangerText"), BorderThickness = new Thickness(1.5),
                 CornerRadius = new CornerRadius(9), Padding = new Thickness(14, 11, 14, 12), Margin = new Thickness(0, 2, 0, 10),
@@ -1060,12 +1081,12 @@ internal sealed class CommandEditorWindow : Window
         AddPlaceRows(p, where, it);
 
         var page = new DockPanel();
-        var title = Ui.CardTitle(type, typeIcon);
+        var title = Ui.CardTitle(type);
         var heading = new DockPanel();
         DockPanel.SetDock(heading, Dock.Top);
         if (_fresh.ContainsKey(it))
         {
-            var back = Ui.Btn(L.T("Terug"), "", "←");
+            var back = Ui.Btn(L.T("Terug"));
             back.ToolTip = L.T("Iets anders kiezen voor deze plek");
             back.Margin = new Thickness(0, 0, 14, 10);
             back.Click += (_, _) => BackToChoice(it);
@@ -1391,12 +1412,12 @@ internal sealed class CommandEditorWindow : Window
     void AddRdpExtraRows(StackPanel p, CommandItem it)
     {
         var now = it.Rdp ?? new RdpOptions();
-        p.Children.Add(new Border
+        p.Children.Add(new CutBorder
         {
             Background = Ui.WarningBg, BorderBrush = Ui.Warning, BorderThickness = new Thickness(1.5), CornerRadius = new CornerRadius(9),
             Padding = new Thickness(14, 11, 14, 12), Margin = new Thickness(0, 2, 0, 10),
             Child = Column(
-                new TextBlock { Text = L.T("⚠  Windows vraagt dan elke keer om bevestiging"), FontWeight = FontWeights.SemiBold, FontSize = 14, Foreground = Ui.Warning, TextWrapping = TextWrapping.Wrap },
+                new TextBlock { Text = L.T("⚠  Windows vraagt dan elke keer om bevestiging"), FontFamily = Look.Strong, FontWeight = FontWeights.SemiBold, FontSize = 14, Foreground = Ui.Warning, TextWrapping = TextWrapping.Wrap },
                 new TextBlock
                 {
                     Text = L.T("Voor deze opties maakt de app bij elke verbinding een tijdelijk .rdp-bestand. Windows toont daarbij altijd een beveiligingswaarschuwing, omdat het bestand niet ondertekend is. " +
@@ -1615,7 +1636,7 @@ internal sealed class CommandEditorWindow : Window
             var actions = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
             foreach (var (text, icon, tip, _, create) in Kinds)
             {
-                var b = Ui.Btn(text == L.T("Map") ? L.T("Submap") : text, "", icon);
+                var b = Ui.Btn(text == L.T("Map") ? L.T("Submap") : text);
                 b.ToolTip = tip;
                 b.Margin = new Thickness(0, 0, 8, 8);
                 b.Click += (_, _) => { if (create == null) ImportServers(it.Items!); else AddItem(create(), it.Items); };
@@ -1623,7 +1644,7 @@ internal sealed class CommandEditorWindow : Window
             }
             if (CanGrow(it.Items!))
             {
-                var more = Ui.Btn(L.T("Plek toevoegen"), "Primary", "＋");
+                var more = Ui.Btn(L.T("Plek toevoegen"), "Primary");
                 more.ToolTip = GrowTip;
                 more.Margin = new Thickness(0, 0, 8, 8);
                 more.Click += (_, _) => Grow(it.Items!);
@@ -1748,7 +1769,7 @@ internal sealed class CommandEditorWindow : Window
             b.Click += (_, _) => { target.Text = icon; popup.IsOpen = false; };
             grid.Children.Add(b);
         }
-        popup.Child = new Border
+        popup.Child = new CutBorder
         {
             Background = Ui.Popup, BorderBrush = Ui.CardBorder, BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(10), Padding = new Thickness(6), Margin = new Thickness(0, 4, 12, 12),

@@ -8,6 +8,10 @@ internal static class Program
     [STAThread]
     static int Main(string[] args)
     {
+        // Schermafbeeldingen ook maken als er geen beeldscherm is, zoals bij een verbroken Extern bureaublad: anders blijven ze zonder melding leeg.
+        if (args.Length >= 1 && args[0].StartsWith("--render"))
+            AppContext.SetSwitch("Switch.System.Windows.Media.ShouldRenderEvenWhenNoDisplayDevicesAreAvailable", true);
+
         if (args.Length >= 2 && args[0] == "--render")
         {
             try { return PreviewRenderer.RenderAll(args[1]); }

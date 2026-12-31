@@ -1,5 +1,15 @@
 # What's new?
 
+## 1.24 (31-12-2026)
+
+**Nieuw**
+
+- Wielstijl **Roos Works**: marineblauw met koraalrood, rechte zijden en een eigen lettertype. Je kiest hem bij Instellingen › Weergave; je huidige stijl verandert niet.
+
+**Gewijzigd**
+
+- Instellingen, de command-editor en alle andere vensters hebben dezelfde **vormgeving** als Shutdown Timer en Share Manager, met een zijpaneel in plaats van tabbladen.
+
 ## 1.23 (31-12-2026)
 
 **Nieuw**

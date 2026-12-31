@@ -29,6 +29,8 @@ public sealed class WheelTheme
     public bool Glow { get; init; }
     public Color GlowColor { get; init; }
     public string? PreferredFont { get; init; }
+    /// <summary>Rechte zijden en afgesneden hoeken in plaats van een cirkel.</summary>
+    public bool Faceted { get; init; }
 }
 
 public static class Themes
@@ -46,6 +48,17 @@ public static class Themes
             Text = C("#FFE5E7EB"), TextHover = C("#FFFFFFFF"), SubText = C("#FF9CA3AF"),
             CenterFill = C("#FF111318"), CenterStroke = C("#FF2E3440"), CenterText = C("#FFFFFFFF"),
             Gap = 6, HoverPop = 6, Glow = true, GlowColor = C("#FF3B82F6"),
+        },
+        new WheelTheme
+        {
+            // Zelfde kleuren, vorm en lettertype als Shutdown Timer en Share Manager. De naam wordt niet vertaald.
+            Name = "Roos Works", Description = L.Mark("Huisstijl van Roos Works: marineblauw met koraalrood en rechte hoeken"),
+            Backdrop = C("#73060B14"), RingFill = C("#F50E1726"), RingPadding = 9,
+            Segment = C("#FF17233A"), SegmentHover = C("#FFFF4D6D"),
+            Stroke = C("#FF33466A"), StrokeThickness = 1.2, HoverStroke = C("#FFFF4D6D"), HoverStrokeThickness = 1.2,
+            Text = C("#FFF4F7FB"), TextHover = C("#FF0E1726"), SubText = C("#FFA8B5CB"),
+            CenterFill = C("#FF0E1726"), CenterStroke = C("#FFFF4D6D"), CenterText = C("#FFF4F7FB"),
+            Gap = 6, HoverPop = 5, PreferredFont = "Chakra Petch", Faceted = true,
         },
         new WheelTheme
         {
@@ -236,4 +249,4 @@ public static class NeonColors
             Gap = n.Gap, HoverPop = n.HoverPop, Glow = true, GlowColor = c.Line, PreferredFont = n.PreferredFont,
         };
     }
-}
+}

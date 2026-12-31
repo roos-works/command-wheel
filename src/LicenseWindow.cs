@@ -33,7 +33,7 @@ internal sealed class LicenseWindow : Window
         ShowInTaskbar = ask;
 
         var text = new StackPanel();
-        TextBlock Heading(string title, double top) => new() { Text = title, FontSize = 16, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, top, 0, 8) };
+        TextBlock Heading(string title, double top) => new() { Text = title, FontFamily = Look.Heading, FontSize = 16, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, top, 0, 8) };
         // De eerste alinea is de titel van de licentie zelf; die staat al in het kopje.
         text.Children.Add(Heading("GNU General Public License 3.0", 0));
         foreach (var p in LicenseText.Split("\n\n").Select(p => p.Trim()).Where(p => p.Length > 0).Skip(1)) text.Children.Add(Paragraph(p));
@@ -88,7 +88,7 @@ internal sealed class LicenseWindow : Window
         int start = 0;
         if (char.IsDigit(lines[0][0]))
         {
-            tb.Inlines.Add(new Run(lines[0]) { FontWeight = FontWeights.SemiBold });
+            tb.Inlines.Add(new Run(lines[0]) { FontFamily = Look.Strong, FontWeight = FontWeights.SemiBold });
             tb.Inlines.Add(new LineBreak());
             start = 1;
         }

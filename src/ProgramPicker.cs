@@ -56,7 +56,7 @@ internal sealed class ProgramPicker : Button
         _popup = new Popup
         {
             PlacementTarget = this, Placement = PlacementMode.Bottom, StaysOpen = false, AllowsTransparency = true, PopupAnimation = PopupAnimation.Fade,
-            Child = new Border
+            Child = new CutBorder
             {
                 Background = Ui.Popup, BorderBrush = Ui.CardBorder, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), Margin = new Thickness(0, 4, 12, 12),
                 Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 14, ShadowDepth = 3, Opacity = 0.2 }, Child = panel,

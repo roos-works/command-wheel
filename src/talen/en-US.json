@@ -10,7 +10,6 @@
   "Roos Works Command Wheel – Licentie": "Roos Works Command Wheel – License",
   "Vrije software: gebruiken, aanpassen en delen mag onder deze licentie, zonder garantie. De tekst is Engels.\n© 2026 Roos Works · broncode: github.com/roos-works/command-wheel": "Free software: you may use, change and share it under this license, without warranty.\n© 2026 Roos Works · source code: github.com/roos-works/command-wheel",
   "De licentie is nu de GPL 3.0. Ga akkoord om Roos Works Command Wheel te blijven gebruiken. De tekst is Engels.": "The license is now the GPL 3.0. Accept it to keep using Roos Works Command Wheel.",
-  "Pas de sneltoets, het uiterlijk en het plakgedrag van Roos Works Command Wheel aan.": "Adjust the hotkey, appearance and paste behavior of Roos Works Command Wheel.",
   "Actief na Opslaan. Namen van je eigen knoppen en de licentie worden niet vertaald.": "Active after saving. Names of your own buttons and the license are not translated.",
   "Licentie bekijken…": "View license…",
   "Licentie": "License",
@@ -29,5 +28,7 @@
   "Voorheen /console. Verbindt ook als een RDS-server geen licentie of sessie meer vrij heeft.": "Formerly /console. Also connects when an RDS server has no free license or session left.",
   "Lettertype en kleur volgen het programma waarin je plakt.": "Font and color follow the program you paste into.",
   "Licentie en gebruiksberichten": "License and usage reporting",
-  "Licentie en gebruiksberichten bekijken": "View license and usage reporting"
+  "Licentie en gebruiksberichten bekijken": "View license and usage reporting",
+  "Maximaliseren": "Maximize",
+  "Minimaliseren": "Minimize"
 }

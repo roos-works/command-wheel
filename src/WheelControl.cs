@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
@@ -66,7 +67,7 @@ internal sealed class WheelControl : FrameworkElement
         _s = s;
         _theme = theme;
         _pressEnterDefault = s.PressEnterByDefault;
-        try { _family = new FontFamily(s.FontFamily); } catch { _family = new FontFamily("Segoe UI"); }
+        _family = Look.Font(s.FontFamily);
         _size = s.EffectiveWheelSize;
         Width = Height = _size;
         Opacity = s.Opacity;
@@ -157,6 +158,54 @@ internal sealed class WheelControl : FrameworkElement
 
     static double Deg(double rad) => rad * 180 / Math.PI;
 
+    // ---- Stijl met rechte zijden ----
+
+    /// <summary>Rechte zijden per knop: minstens acht in het hele wiel, zodat ook weinig knoppen een mooie vorm geven.</summary>
+    static int SidesPerItem(int n) => (int)Math.Ceiling(8.0 / Math.Max(1, n));
+
+    /// <summary>Afstand van het midden tot een rechte zijde, bij hoekpunten op afstand r.</summary>
+    double ToEdge(double r) => _theme.Faceted ? r * Math.Cos(Math.PI / (_items.Count * SidesPerItem(_items.Count))) : r;
+
+    /// <summary>Cirkel, of bij een stijl met rechte zijden de veelhoek waarvan de hoeken tussen de knoppen liggen.</summary>
+    void DrawDisc(DrawingContext dc, Brush fill, Pen? pen, double r)
+    {
+        int n = _items.Count;
+        if (!_theme.Faceted || n == 0) { dc.DrawEllipse(fill, pen, Center, r, r); return; }
+        int sides = n * SidesPerItem(n);
+        double first = -90 - 180.0 / n;
+        dc.DrawGeometry(fill, pen, Polygon(Enumerable.Range(0, sides).Select(k => Polar(Center, first + k * 360.0 / sides, r))));
+    }
+
+    static Geometry Polygon(IEnumerable<Point> points)
+    {
+        var all = points.ToList();
+        var g = new StreamGeometry();
+        using (var x = g.Open())
+        {
+            x.BeginFigure(all[0], true, true);
+            x.PolyLineTo(all.Skip(1).ToList(), true, true);
+        }
+        g.Freeze();
+        return g;
+    }
+
+    /// <summary>Knop met rechte zijden; de twee buitenste hoeken zijn afgesneden.</summary>
+    static Geometry FacetedSegment(Point c, double a0, double a1, double go, double gi, double R, double r, int sides)
+    {
+        List<Point> Edge(double from, double to, double radius) =>
+            Enumerable.Range(0, sides + 1).Select(k => Polar(c, from + (to - from) * k / sides, radius)).ToList();
+        var outer = Edge(a0 + go, a1 - go, R);
+        var inner = Edge(a1 - gi, a0 + gi, r);
+        static Point Toward(Point from, Point to, double d) { var v = to - from; v.Normalize(); return from + v * d; }
+        double cut = Math.Min(9, (outer[1] - outer[0]).Length * 0.2);
+        var points = new List<Point> { Toward(outer[0], inner[^1], cut), Toward(outer[0], outer[1], cut) };
+        points.AddRange(outer.Skip(1).Take(sides - 1));
+        points.Add(Toward(outer[^1], outer[^2], cut));
+        points.Add(Toward(outer[^1], inner[0], cut));
+        points.AddRange(inner);
+        return Polygon(points);
+    }
+
     Geometry SegmentGeometry(int i, int n, Vector offset)
     {
         double R = OuterR, r = InnerR + 6;
@@ -171,6 +220,7 @@ internal sealed class WheelControl : FrameworkElement
         double gap = _theme.Gap;
         double go = Deg(Math.Asin(Math.Min(1, gap / 2 / R)));
         double gi = Deg(Math.Asin(Math.Min(1, gap / 2 / r)));
+        if (_theme.Faceted) return FacetedSegment(c, a0, a1, go, gi, R, r, SidesPerItem(n));
 
         var fig = new PathFigure { StartPoint = Polar(c, a0 + go, R), IsClosed = true, IsFilled = true };
         fig.Segments.Add(new ArcSegment(Polar(c, a1 - go, R), new Size(R, R), 0, (a1 - go) - (a0 + go) > 180,
@@ -209,7 +259,7 @@ internal sealed class WheelControl : FrameworkElement
         int n = _items.Count;
         double R = OuterR;
 
-        dc.DrawEllipse(B(t.RingFill), null, Center, R + t.RingPadding, R + t.RingPadding);
+        DrawDisc(dc, B(t.RingFill), null, R + t.RingPadding);
 
         double seg = n > 0 ? 360.0 / n : 360;
         // Eerst de niet-geselecteerde segmenten, dan het geselecteerde (zodat de rand er bovenop ligt).
@@ -246,7 +296,7 @@ internal sealed class WheelControl : FrameworkElement
             }
         }
 
-        dc.DrawEllipse(B(t.CenterFill), P(t.CenterStroke, 1.5), Center, InnerR, InnerR);
+        DrawDisc(dc, B(t.CenterFill), P(t.CenterStroke, 1.5), InnerR);
         DrawCenter(dc);
         DrawIcon(dc, CenterIcon.Settings, "\uE713"); // tandwiel
         DrawIcon(dc, CenterIcon.Editor, "\uE90F");   // moersleutel
@@ -345,7 +395,7 @@ internal sealed class WheelControl : FrameworkElement
         {
             var nt = Text((i + 1).ToString(), _family, Math.Max(8, _s.FontSize * 0.72), hover ? t.TextHover : t.SubText,
                 FontWeights.Normal, 30);
-            Point np = Polar(Center, mid, OuterR - 11) + off;
+            Point np = Polar(Center, mid, (SidesPerItem(n) == 1 ? ToEdge(OuterR) : OuterR) - 11) + off;
             dc.DrawText(nt, new Point(np.X - 15, np.Y - nt.Height / 2));
         }
     }

@@ -1,5 +1,15 @@
 # What's new?
 
+## 1.24 (31-12-2026)
+
+**New**
+
+- Wheel style **Roos Works**: navy with coral, straight edges and its own font. Choose it under Settings › Appearance; your current style does not change.
+
+**Changed**
+
+- Settings, the command editor and all other windows have the same **look** as Shutdown Timer and Share Manager, with a side panel instead of tabs.
+
 ## 1.23 (31-12-2026)
 
 **New**

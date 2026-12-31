@@ -21,7 +21,7 @@ internal sealed class AboutWindow : Window
         body.Children.Add(img);
         body.Children.Add(new TextBlock
         {
-            Text = "Roos Works Command Wheel", FontSize = 21, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center,
+            Text = "Roos Works Command Wheel", FontFamily = Look.Heading, FontSize = 21, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center,
             Margin = new Thickness(0, 10, 0, 0),
         });
         body.Children.Add(new TextBlock
@@ -30,7 +30,7 @@ internal sealed class AboutWindow : Window
         });
 
         var card = new StackPanel();
-        var check = Ui.Btn(L.T("Check for updates"), "Primary", "🔄");
+        var check = Ui.Btn(L.T("Check for updates"), "Primary");
         check.HorizontalAlignment = HorizontalAlignment.Center;
         var result = Ui.Help(L.T("Er wordt ook automatisch gecontroleerd."));
         result.TextAlignment = TextAlignment.Center;

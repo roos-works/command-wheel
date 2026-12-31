@@ -18,45 +18,45 @@ namespace CommandWiel;
 /// </summary>
 internal static class Ui
 {
-    //                    sleutel              licht        donker
+    // Kleuren uit de huisstijl van Roos Works, gelijk aan die van Shutdown Timer en Share Manager.
+    //    sleutel              licht      donker
     static readonly (string Key, string Light, string Dark)[] Palette =
     {
-        ("Page",              "#F3F4F7", "#15171C"),
-        ("Card",              "#FFFFFF", "#1E2128"),
-        ("CardBorder",        "#E4E7EC", "#2C3039"),
-        ("Text",              "#111827", "#E6E8EC"),
-        ("Muted",             "#6B7280", "#9AA1AD"),
-        ("Accent",            "#2563EB", "#3B82F6"),
-        ("AccentHover",       "#1D4ED8", "#2563EB"),
-        ("AccentPressed",     "#1E40AF", "#1D4ED8"),
-        ("OnAccent",          "#FFFFFF", "#FFFFFF"),
-        ("Input",             "#FFFFFF", "#252830"),
-        ("InputBorder",       "#D5D9E0", "#3A3F4A"),
-        ("InputBorderHover",  "#9CA3AF", "#5B6270"),
-        ("ButtonBg",          "#FFFFFF", "#262A32"),
-        ("ButtonText",        "#1F2937", "#E6E8EC"),
-        ("ButtonHover",       "#F3F4F6", "#2F343D"),
-        ("ButtonPressed",     "#E5E7EB", "#363B45"),
-        ("GhostText",         "#374151", "#C9CED6"),
-        ("GhostHover",        "#EEF0F3", "#2A2E36"),
-        ("GhostPressed",      "#E3E6EA", "#323741"),
-        ("Selected",          "#DBEAFE", "#1E3A66"),
-        ("Highlight",         "#F1F4F9", "#2A2F38"),
-        ("RowHover",          "#F1F3F6", "#252931"),
-        ("Warning",           "#B45309", "#F59E0B"),
-        ("WarningBg",         "#FEF3C7", "#3D2E0A"),
-        ("BadgeBg",           "#EEF2FF", "#1F2A44"),
-        ("DangerText",        "#B91C1C", "#F87171"),
-        ("DangerBorder",      "#F1C4C4", "#5B2626"),
-        ("DangerHover",       "#FEF2F2", "#3A1F1F"),
-        ("Track",             "#E3E6EB", "#343944"),
-        ("ThumbFill",         "#FFFFFF", "#1E2128"),
-        ("ScrollThumb",       "#C9CED6", "#474D59"),
-        ("Popup",             "#FFFFFF", "#23262E"),
-        ("Success",           "#15803D", "#4ADE80"),
-        ("SuccessBg",         "#DCFCE7", "#14351F"),
-        ("ToolTipBg",         "#1F2937", "#0B0D10"),
-        ("CheckBorder",       "#A3AAB5", "#5B6270"),
+        ("Page",                "#F4F7FB", "#0E1726"),
+        ("Side",                "#E6ECF5", "#17233A"),
+        ("Card",                "#FFFFFF", "#17233A"),
+        ("CardBorder",          "#C3CFE0", "#33466A"),
+        ("Text",                "#0E1726", "#F4F7FB"),
+        ("Muted",               "#4D5C76", "#A8B5CB"),
+        ("Accent",              "#D81E46", "#FF4D6D"),
+        ("AccentHover",         "#BC173B", "#FF6B86"),
+        ("AccentPressed",       "#A01232", "#E83F5E"),
+        ("OnAccent",            "#FFFFFF", "#0E1726"),
+        ("Input",               "#FFFFFF", "#17233A"),
+        ("InputBorder",         "#C3CFE0", "#33466A"),
+        ("InputBorderHover",    "#8A9AB3", "#6C7FA3"),
+        ("ButtonBg",            "#FFFFFF", "#17233A"),
+        ("ButtonText",          "#0E1726", "#F4F7FB"),
+        ("ButtonHover",         "#EAF0F8", "#1F2E4B"),
+        ("ButtonPressed",       "#DCE5F1", "#28395A"),
+        ("GhostText",           "#0E1726", "#F4F7FB"),
+        ("GhostHover",          "#EAF0F8", "#1F2E4B"),
+        ("GhostPressed",        "#DCE5F1", "#28395A"),
+        ("Selected",            "#FBE4EA", "#33233B"),
+        ("Highlight",           "#EAF0F8", "#1F2E4B"),
+        ("RowHover",            "#D9E2EF", "#1F2E4B"),
+        ("Warning",             "#855400", "#FFC24D"),
+        ("WarningBg",           "#FFF3DC", "#352D22"),
+        ("BadgeBg",             "#DCE5F1", "#1F2E4B"),
+        ("DangerText",          "#B93A00", "#FF8A70"),
+        ("DangerBorder",        "#E3B9A4", "#6B4038"),
+        ("DangerHover",         "#FDEDE6", "#3A2626"),
+        ("Track",               "#BCC9DC", "#33466A"),
+        ("ScrollThumb",         "#BCC9DC", "#33466A"),
+        ("Popup",               "#FFFFFF", "#17233A"),
+        ("Info",                "#2563EB", "#7FB0FF"),
+        ("Success",             "#12805A", "#3DDC97"),
+        ("SuccessBg",           "#DDF3EA", "#17362F"),
     };
 
     static readonly Dictionary<string, SolidColorBrush> BrushMap = Create();
@@ -74,6 +74,7 @@ internal static class Ui
 
     public static Brush Accent => B("Accent");
     public static Brush Page => B("Page");
+    public static Brush Side => B("Side");
     public static Brush CardBg => B("Card");
     public static Brush CardBorder => B("CardBorder");
     public static Brush Text => B("Text");
@@ -93,10 +94,13 @@ internal static class Ui
     {
         // Stijlen krijgen eigen brushes (die worden bevroren); de code gebruikt de wijzigbare BrushMap.
         foreach (var (key, brush) in BrushMap) app.Resources[key] = new SolidColorBrush(brush.Color);
+        app.Resources["HeadingFont"] = Look.Heading;
+        app.Resources["BodyFont"] = Look.Body;
+        app.Resources["StrongFont"] = Look.Strong;
         var dict = (ResourceDictionary)XamlReader.Parse(Xaml);
         app.Resources.MergedDictionaries.Add(dict);
         app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse(
-            "<ResourceDictionary xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'>" + RichTextBoxXaml + "</ResourceDictionary>"));
+            "<ResourceDictionary xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' " + LookNs + ">" + RichTextBoxXaml + "</ResourceDictionary>"));
     }
 
     public static bool ResolveDark(UiTheme theme) => theme switch
@@ -140,17 +144,23 @@ internal static class Ui
         if (hwnd == IntPtr.Zero) return;
         int on = IsDark ? 1 : 0;
         DwmSetWindowAttribute(hwnd, 20 /* DWMWA_USE_IMMERSIVE_DARK_MODE */, ref on, sizeof(int));
+        // Windows 11: titelbalk en rand in de kleuren van de app. Windows 10 negeert dit.
+        foreach (var (attribute, key) in new[] { (34, "CardBorder"), (35, "Page"), (36, "Text") })
+        {
+            var c = B(key).Color;
+            int color = c.R | c.G << 8 | c.B << 16;
+            DwmSetWindowAttribute(hwnd, attribute, ref color, sizeof(int));
+        }
     }
 
     public static void StyleWindow(Window w)
     {
-        w.FontFamily = new FontFamily("Segoe UI");
+        w.FontFamily = Look.Body;
         w.FontSize = 13;
         w.Background = Page;
         w.Foreground = Text;
         w.UseLayoutRounding = true;
         w.SnapsToDevicePixels = true;
-        TextOptions.SetTextFormattingMode(w, TextFormattingMode.Display);
         w.SourceInitialized += (_, _) => ApplyTitleBar(w);
         KeepOnScreen(w);
         try { w.Icon = AppIcon.Wpf(); } catch { }
@@ -224,29 +234,22 @@ internal static class Ui
 
     // ---- Bouwstenen --------------------------------------------------------
 
-    public static Border Card(UIElement child, Thickness? margin = null) => new()
+    public static Border Card(UIElement child, Thickness? margin = null) => new CutBorder
     {
         Background = CardBg,
         BorderBrush = CardBorder,
         BorderThickness = new Thickness(1),
-        CornerRadius = new CornerRadius(12),
+        CornerRadius = new CornerRadius(9),
         Padding = new Thickness(18, 14, 18, 16),
         Margin = margin ?? new Thickness(0, 0, 0, 12),
         Child = child,
     };
 
-    public static TextBlock CardTitle(string text, string? icon = null)
-    {
-        var tb = new TextBlock { FontSize = 14.5, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8) };
-        if (icon != null)
-            tb.Inlines.Add(new System.Windows.Documents.Run(icon + "  ") { FontFamily = IconFont, Foreground = Accent });
-        tb.Inlines.Add(new System.Windows.Documents.Run(text));
-        return tb;
-    }
+    public static TextBlock CardTitle(string text) => new() { Text = text, FontFamily = Look.Heading, FontSize = 17, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8) };
 
     public static TextBlock Help(string text) => new()
     {
-        Text = text, Foreground = Muted, FontSize = 11.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0),
+        Text = text, Foreground = Muted, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0),
     };
 
     /// <summary>Label links, control rechts, optioneel uitleg eronder.</summary>
@@ -255,7 +258,7 @@ internal static class Ui
         var g = new Grid { Margin = new Thickness(0, 5, 0, 5) };
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(labelWidth) });
         g.ColumnDefinitions.Add(new ColumnDefinition());
-        var lbl = new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 7, 8, 0), VerticalAlignment = VerticalAlignment.Top };
+        var lbl = new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, control is CheckBox ? 6 : 9, 8, 0), VerticalAlignment = VerticalAlignment.Top };
         g.Children.Add(lbl);
         UIElement right = control;
         if (help != null)
@@ -270,18 +273,11 @@ internal static class Ui
         return g;
     }
 
+    /// <param name="icon">Voor een knop zonder tekst, zoals een pijltje.</param>
     public static Button Btn(string text, string style = "", string? icon = null)
     {
-        var b = new Button();
+        var b = new Button { Content = icon == null ? text : new TextBlock { Text = icon, FontFamily = IconFont } };
         if (style.Length > 0) b.Style = (Style)Application.Current.FindResource(style);
-        if (icon == null) b.Content = text;
-        else
-        {
-            var sp = new StackPanel { Orientation = Orientation.Horizontal };
-            sp.Children.Add(new TextBlock { Text = icon, FontFamily = IconFont, Margin = new Thickness(0, 0, text.Length > 0 ? 6 : 0, 0), VerticalAlignment = VerticalAlignment.Center });
-            if (text.Length > 0) sp.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center });
-            b.Content = sp;
-        }
         return b;
     }
 
@@ -301,7 +297,7 @@ internal static class Ui
                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
             },
         });
-        content.Children.Add(new TextBlock { Text = text, FontSize = 17, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
+        content.Children.Add(new TextBlock { Text = text, FontSize = 17, FontFamily = Look.Strong, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
 
         var toast = new Grid
         {
@@ -340,7 +336,7 @@ internal static class Ui
         sp.Children.Add(footer);
         var credit = new TextBlock { HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 12), FontSize = 11.5, Foreground = Muted };
         credit.Inlines.Add(new System.Windows.Documents.Run("Created by "));
-        credit.Inlines.Add(new System.Windows.Documents.Run("Roos Works") { FontWeight = FontWeights.SemiBold });
+        credit.Inlines.Add(new System.Windows.Documents.Run("Roos Works") { FontFamily = Look.Strong, FontWeight = FontWeights.SemiBold });
         var line = new Grid();
         line.Children.Add(credit);
         if (left != null)
@@ -358,7 +354,7 @@ internal static class Ui
     public static UIElement PageHeader(string title, string subtitle)
     {
         var sp = new StackPanel { Margin = new Thickness(24, 18, 24, 12) };
-        sp.Children.Add(new TextBlock { Text = title, FontSize = 22, FontWeight = FontWeights.SemiBold });
+        sp.Children.Add(new TextBlock { Text = title, FontFamily = Look.Heading, FontSize = 24, FontWeight = FontWeights.SemiBold });
         sp.Children.Add(new TextBlock { Text = subtitle, Foreground = Muted, Margin = new Thickness(0, 2, 0, 0), TextWrapping = TextWrapping.Wrap });
         return sp;
     }
@@ -366,24 +362,26 @@ internal static class Ui
     // ---- Stijlen (kleuren via DynamicResource, zodat een themawissel overal doorwerkt) --
 
     static string ButtonStyle(string key, string bg, string fg, string border, string hover, string pressed, string weight = "Normal",
-        bool greyWhenDisabled = false) => $@"
+        bool greyWhenDisabled = false, string font = "BodyFont") => $@"
   <Style x:Key='{key}' TargetType='Button'>
     <Setter Property='Background' Value='{{DynamicResource {bg}}}'/>
     <Setter Property='Foreground' Value='{{DynamicResource {fg}}}'/>
     <Setter Property='BorderBrush' Value='{{DynamicResource {border}}}'/>
     <Setter Property='BorderThickness' Value='1'/>
+    <Setter Property='FontFamily' Value='{{DynamicResource {font}}}'/>
     <Setter Property='FontWeight' Value='{weight}'/>
-    <Setter Property='Padding' Value='14,7'/>
-    <Setter Property='MinHeight' Value='32'/>
+    <Setter Property='FontSize' Value='{(font == "HeadingFont" ? 14 : 13)}'/>
+    <Setter Property='Padding' Value='16,7'/>
+    <Setter Property='MinHeight' Value='36'/>
     <Setter Property='Cursor' Value='Hand'/>
     <Setter Property='FocusVisualStyle' Value='{{x:Null}}'/>
     <Setter Property='Template'>
       <Setter.Value>
         <ControlTemplate TargetType='Button'>
-          <Border x:Name='b' Background='{{TemplateBinding Background}}' BorderBrush='{{TemplateBinding BorderBrush}}'
+          <l:CutBorder x:Name='b' Background='{{TemplateBinding Background}}' BorderBrush='{{TemplateBinding BorderBrush}}'
                   BorderThickness='{{TemplateBinding BorderThickness}}' CornerRadius='7' Padding='{{TemplateBinding Padding}}' SnapsToDevicePixels='True'>
             <ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center' RecognizesAccessKey='True'/>
-          </Border>
+          </l:CutBorder>
           <ControlTemplate.Triggers>
             <Trigger Property='IsMouseOver' Value='True'><Setter TargetName='b' Property='Background' Value='{{DynamicResource {hover}}}'/></Trigger>
             <Trigger Property='IsPressed' Value='True'><Setter TargetName='b' Property='Background' Value='{{DynamicResource {pressed}}}'/></Trigger>
@@ -406,7 +404,7 @@ internal static class Ui
               <Thumb>
                 <Thumb.Template>
                   <ControlTemplate TargetType='Thumb'>
-                    <Border x:Name='t' CornerRadius='4' Background='{{DynamicResource ScrollThumb}}' Margin='2'/>
+                    <l:CutBorder x:Name='t' CornerRadius='4' Background='{{DynamicResource ScrollThumb}}' Margin='2'/>
                     <ControlTemplate.Triggers>
                       <Trigger Property='IsMouseOver' Value='True'><Setter TargetName='t' Property='Background' Value='{{DynamicResource Muted}}'/></Trigger>
                     </ControlTemplate.Triggers>
@@ -416,6 +414,8 @@ internal static class Ui
             </Track.Thumb>
           </Track>
         </ControlTemplate>";
+
+    static readonly string LookNs = $"xmlns:l='clr-namespace:CommandWiel;assembly={typeof(CutBorder).Assembly.GetName().Name}'";
 
     const string CheckBoxXaml = @"
   <Style TargetType='CheckBox'>
@@ -428,18 +428,18 @@ internal static class Ui
         <ControlTemplate TargetType='CheckBox'>
           <Grid Background='Transparent'>
             <Grid.ColumnDefinitions><ColumnDefinition Width='Auto'/><ColumnDefinition/></Grid.ColumnDefinitions>
-            <Border x:Name='box' Width='18' Height='18' CornerRadius='5' BorderThickness='1.5' BorderBrush='{DynamicResource CheckBorder}' Background='{DynamicResource Input}' VerticalAlignment='Top' Margin='0,1,0,0'>
-              <Path x:Name='mark' Data='M3,8 L6.5,11.5 L12.5,4.5' Stroke='White' StrokeThickness='2.2' Visibility='Collapsed'
-                    StrokeStartLineCap='Round' StrokeEndLineCap='Round' StrokeLineJoin='Round'/>
-            </Border>
-            <ContentPresenter Grid.Column='1' Margin='9,0,0,0' VerticalAlignment='Center' RecognizesAccessKey='True'/>
+            <l:CutBorder x:Name='box' Width='36' Height='19' CornerRadius='6' BorderThickness='1' BorderBrush='{DynamicResource Muted}' Background='{DynamicResource Input}' VerticalAlignment='Top' Margin='0,0,0,0'>
+              <l:CutBorder x:Name='mark' Width='11' Height='11' CornerRadius='4' Margin='3,0' HorizontalAlignment='Left' VerticalAlignment='Center' Background='{DynamicResource Muted}'/>
+            </l:CutBorder>
+            <ContentPresenter Grid.Column='1' Margin='10,0,0,0' VerticalAlignment='Center' RecognizesAccessKey='True'/>
           </Grid>
           <ControlTemplate.Triggers>
             <Trigger Property='IsMouseOver' Value='True'><Setter TargetName='box' Property='BorderBrush' Value='{DynamicResource Accent}'/></Trigger>
             <Trigger Property='IsChecked' Value='True'>
               <Setter TargetName='box' Property='Background' Value='{DynamicResource Accent}'/>
               <Setter TargetName='box' Property='BorderBrush' Value='{DynamicResource Accent}'/>
-              <Setter TargetName='mark' Property='Visibility' Value='Visible'/>
+              <Setter TargetName='mark' Property='Background' Value='{DynamicResource OnAccent}'/>
+              <Setter TargetName='mark' Property='HorizontalAlignment' Value='Right'/>
             </Trigger>
             <Trigger Property='IsEnabled' Value='False'><Setter Property='Opacity' Value='0.5'/></Trigger>
           </ControlTemplate.Triggers>
@@ -448,11 +448,11 @@ internal static class Ui
     </Setter>
   </Style>";
 
-    /// <summary>Zelfde vinkje, maar rood: voor riskante opties.</summary>
+    /// <summary>Zelfde schakelaar, maar rood: voor riskante opties.</summary>
     static readonly string DangerCheckXaml = CheckBoxXaml
         .Replace("<Style TargetType='CheckBox'>", "<Style x:Key='DangerCheck' TargetType='CheckBox'>")
         .Replace("{DynamicResource Accent}", "{DynamicResource DangerText}")
-        .Replace("{DynamicResource CheckBorder}", "{DynamicResource DangerText}");
+        .Replace("{DynamicResource Muted}", "{DynamicResource DangerText}");
 
     /// <summary>Tekstvak met opmaak: ziet eruit als een gewoon tekstvak.</summary>
     static string RichTextBoxXaml
@@ -468,14 +468,14 @@ internal static class Ui
 
     static readonly string Xaml = @"
 <ResourceDictionary xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'
-                    xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'>
-" + ButtonStyle("Secondary", "ButtonBg", "ButtonText", "InputBorder", "ButtonHover", "ButtonPressed")
-  + ButtonStyle("Primary", "Accent", "OnAccent", "Accent", "AccentHover", "AccentPressed", "SemiBold", greyWhenDisabled: true)
-  + ButtonStyle("Danger", "ButtonBg", "DangerText", "DangerBorder", "DangerHover", "DangerHover")
+                    xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' " + LookNs + @">
+" + ButtonStyle("Secondary", "ButtonBg", "ButtonText", "InputBorder", "ButtonHover", "ButtonPressed", "SemiBold", font: "HeadingFont")
+  + ButtonStyle("Primary", "Accent", "OnAccent", "Accent", "AccentHover", "AccentPressed", "SemiBold", greyWhenDisabled: true, font: "HeadingFont")
+  + ButtonStyle("Danger", "ButtonBg", "DangerText", "DangerBorder", "DangerHover", "DangerHover", "SemiBold", font: "HeadingFont")
   + ButtonStyle("Ghost", "Transparent", "GhostText", "Transparent", "GhostHover", "GhostPressed")
   + @"
-" + ButtonStyle("Picker", "Input", "Text", "InputBorder", "Input", "Input").Replace("HorizontalAlignment='Center'", "HorizontalAlignment='Stretch'").Replace("'14,7'", "'10,5'") + @"
-" + ButtonStyle("Tile", "Input", "Text", "InputBorder", "Highlight", "Selected").Replace("HorizontalAlignment='Center'", "HorizontalAlignment='Stretch'").Replace("'14,7'", "'16,10'").Replace("CornerRadius='7'", "CornerRadius='12'")
+" + ButtonStyle("Picker", "Input", "Text", "InputBorder", "Input", "Input").Replace("HorizontalAlignment='Center'", "HorizontalAlignment='Stretch'").Replace("'16,7'", "'10,5'") + @"
+" + ButtonStyle("Tile", "Input", "Text", "InputBorder", "Highlight", "Selected").Replace("HorizontalAlignment='Center'", "HorizontalAlignment='Stretch'").Replace("'16,7'", "'16,10'").Replace("CornerRadius='7'", "CornerRadius='9'")
     .Replace("<Trigger Property='IsMouseOver' Value='True'>", "<Trigger Property='IsMouseOver' Value='True'><Setter TargetName='b' Property='BorderBrush' Value='{DynamicResource Accent}'/>") + @"
   <Style x:Key='PickerItem' TargetType='ListBoxItem'>
     <Setter Property='Foreground' Value='{DynamicResource Text}'/>
@@ -484,7 +484,7 @@ internal static class Ui
     <Setter Property='Template'>
       <Setter.Value>
         <ControlTemplate TargetType='ListBoxItem'>
-          <Border x:Name='b' Background='Transparent' CornerRadius='5' Padding='8,5' Margin='4,1'><ContentPresenter/></Border>
+          <l:CutBorder x:Name='b' Background='Transparent' CornerRadius='5' Padding='8,5' Margin='4,1'><ContentPresenter/></l:CutBorder>
           <ControlTemplate.Triggers>
             <Trigger Property='IsMouseOver' Value='True'><Setter TargetName='b' Property='Background' Value='{DynamicResource Highlight}'/></Trigger>
             <Trigger Property='IsSelected' Value='True'><Setter TargetName='b' Property='Background' Value='{DynamicResource Selected}'/></Trigger>
@@ -519,7 +519,7 @@ internal static class Ui
 
   <Style TargetType='TextBox'>
     <Setter Property='Padding' Value='7,5'/>
-    <Setter Property='MinHeight' Value='32'/>
+    <Setter Property='MinHeight' Value='36'/>
     <Setter Property='Background' Value='{DynamicResource Input}'/>
     <Setter Property='Foreground' Value='{DynamicResource Text}'/>
     <Setter Property='CaretBrush' Value='{DynamicResource Text}'/>
@@ -530,9 +530,9 @@ internal static class Ui
     <Setter Property='Template'>
       <Setter.Value>
         <ControlTemplate TargetType='TextBox'>
-          <Border x:Name='b' CornerRadius='7' Background='{TemplateBinding Background}' BorderBrush='{TemplateBinding BorderBrush}' BorderThickness='1' SnapsToDevicePixels='True'>
+          <l:CutBorder x:Name='b' CornerRadius='7' Background='{TemplateBinding Background}' BorderBrush='{TemplateBinding BorderBrush}' BorderThickness='1' SnapsToDevicePixels='True'>
             <ScrollViewer x:Name='PART_ContentHost' Margin='{TemplateBinding Padding}' VerticalAlignment='{TemplateBinding VerticalContentAlignment}'/>
-          </Border>
+          </l:CutBorder>
           <ControlTemplate.Triggers>
             <Trigger Property='IsMouseOver' Value='True'><Setter TargetName='b' Property='BorderBrush' Value='{DynamicResource InputBorderHover}'/></Trigger>
             <Trigger Property='IsKeyboardFocusWithin' Value='True'><Setter TargetName='b' Property='BorderBrush' Value='{DynamicResource Accent}'/><Setter TargetName='b' Property='BorderThickness' Value='1.6'/></Trigger>
@@ -549,9 +549,9 @@ internal static class Ui
     <Setter Property='Template'>
       <Setter.Value>
         <ControlTemplate TargetType='ComboBoxItem'>
-          <Border x:Name='b' Background='Transparent' CornerRadius='5' Padding='{TemplateBinding Padding}' Margin='4,1'>
+          <l:CutBorder x:Name='b' Background='Transparent' CornerRadius='5' Padding='{TemplateBinding Padding}' Margin='4,1'>
             <ContentPresenter/>
-          </Border>
+          </l:CutBorder>
           <ControlTemplate.Triggers>
             <Trigger Property='IsHighlighted' Value='True'><Setter TargetName='b' Property='Background' Value='{DynamicResource Highlight}'/></Trigger>
             <Trigger Property='IsSelected' Value='True'><Setter TargetName='b' Property='Background' Value='{DynamicResource Selected}'/></Trigger>
@@ -564,7 +564,7 @@ internal static class Ui
 
   <Style TargetType='ComboBox'>
     <Setter Property='Padding' Value='10,6,30,6'/>
-    <Setter Property='MinHeight' Value='32'/>
+    <Setter Property='MinHeight' Value='36'/>
     <Setter Property='MaxDropDownHeight' Value='360'/>
     <Setter Property='Foreground' Value='{DynamicResource Text}'/>
     <Setter Property='Cursor' Value='Hand'/>
@@ -577,10 +577,10 @@ internal static class Ui
                           IsChecked='{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}'>
               <ToggleButton.Template>
                 <ControlTemplate TargetType='ToggleButton'>
-                  <Border x:Name='b' Background='{DynamicResource Input}' BorderBrush='{DynamicResource InputBorder}' BorderThickness='1' CornerRadius='7' SnapsToDevicePixels='True'>
+                  <l:CutBorder x:Name='b' Background='{DynamicResource Input}' BorderBrush='{DynamicResource InputBorder}' BorderThickness='1' CornerRadius='7' SnapsToDevicePixels='True'>
                     <Path HorizontalAlignment='Right' VerticalAlignment='Center' Margin='0,0,12,0' Data='M0,0 L4.5,4.5 L9,0'
                           Stroke='{DynamicResource Muted}' StrokeThickness='1.6'/>
-                  </Border>
+                  </l:CutBorder>
                   <ControlTemplate.Triggers>
                     <Trigger Property='IsMouseOver' Value='True'><Setter TargetName='b' Property='BorderBrush' Value='{DynamicResource InputBorderHover}'/></Trigger>
                     <Trigger Property='IsChecked' Value='True'><Setter TargetName='b' Property='BorderBrush' Value='{DynamicResource Accent}'/></Trigger>
@@ -592,13 +592,13 @@ internal static class Ui
                               ContentTemplate='{TemplateBinding SelectionBoxItemTemplate}' VerticalAlignment='Center' HorizontalAlignment='Left'/>
             <Popup x:Name='PART_Popup' Placement='Bottom' IsOpen='{TemplateBinding IsDropDownOpen}' AllowsTransparency='True'
                    Focusable='False' PopupAnimation='Fade'>
-              <Border Margin='0,4,10,10' Background='{DynamicResource Popup}' BorderBrush='{DynamicResource InputBorder}' BorderThickness='1' CornerRadius='8'
+              <l:CutBorder Margin='0,4,10,10' Background='{DynamicResource Popup}' BorderBrush='{DynamicResource InputBorder}' BorderThickness='1' CornerRadius='8'
                       MinWidth='{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}' MaxHeight='{TemplateBinding MaxDropDownHeight}'>
-                <Border.Effect><DropShadowEffect BlurRadius='14' ShadowDepth='3' Opacity='0.2'/></Border.Effect>
+                <l:CutBorder.Effect><DropShadowEffect BlurRadius='14' ShadowDepth='3' Opacity='0.2'/></l:CutBorder.Effect>
                 <ScrollViewer Margin='0,4' CanContentScroll='True' VerticalScrollBarVisibility='Auto'>
                   <ItemsPresenter KeyboardNavigation.DirectionalNavigation='Contained'/>
                 </ScrollViewer>
-              </Border>
+              </l:CutBorder>
             </Popup>
           </Grid>
           <ControlTemplate.Triggers>
@@ -614,13 +614,13 @@ internal static class Ui
   <Style x:Key='SliderTrackEmpty' TargetType='RepeatButton'>
     <Setter Property='Focusable' Value='False'/>
     <Setter Property='Template'><Setter.Value><ControlTemplate TargetType='RepeatButton'>
-      <Border Background='Transparent'><Border Height='4' CornerRadius='2' Background='{DynamicResource Track}' VerticalAlignment='Center'/></Border>
+      <Border Background='Transparent'><l:CutBorder Height='4' CornerRadius='2' Background='{DynamicResource Track}' VerticalAlignment='Center'/></Border>
     </ControlTemplate></Setter.Value></Setter>
   </Style>
   <Style x:Key='SliderTrackFill' TargetType='RepeatButton'>
     <Setter Property='Focusable' Value='False'/>
     <Setter Property='Template'><Setter.Value><ControlTemplate TargetType='RepeatButton'>
-      <Border Background='Transparent'><Border Height='4' CornerRadius='2' Background='{DynamicResource Accent}' VerticalAlignment='Center'/></Border>
+      <Border Background='Transparent'><l:CutBorder Height='4' CornerRadius='2' Background='{DynamicResource Accent}' VerticalAlignment='Center'/></Border>
     </ControlTemplate></Setter.Value></Setter>
   </Style>
   <Style TargetType='Slider'>
@@ -637,9 +637,9 @@ internal static class Ui
               <Thumb>
                 <Thumb.Template>
                   <ControlTemplate TargetType='Thumb'>
-                    <Ellipse x:Name='e' Width='16' Height='16' Fill='{DynamicResource ThumbFill}' Stroke='{DynamicResource Accent}' StrokeThickness='2'/>
+                    <l:CutBorder x:Name='e' Width='17' Height='17' CornerRadius='5' Background='{DynamicResource Accent}' BorderBrush='{DynamicResource Accent}' BorderThickness='1'/>
                     <ControlTemplate.Triggers>
-                      <Trigger Property='IsMouseOver' Value='True'><Setter TargetName='e' Property='Fill' Value='{DynamicResource Selected}'/></Trigger>
+                      <Trigger Property='IsMouseOver' Value='True'><Setter TargetName='e' Property='Background' Value='{DynamicResource AccentHover}'/></Trigger>
                     </ControlTemplate.Triggers>
                   </ControlTemplate>
                 </Thumb.Template>
@@ -666,7 +666,7 @@ internal static class Ui
       <Setter.Value>
         <ControlTemplate TargetType='TreeViewItem'>
           <StackPanel>
-            <Border x:Name='bd' CornerRadius='7' Padding='4,6' Background='Transparent' Margin='0,1' Cursor='Hand'>
+            <l:CutBorder x:Name='bd' CornerRadius='7' Padding='4,6' Background='Transparent' Margin='0,1' Cursor='Hand'>
               <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition Width='20'/><ColumnDefinition/></Grid.ColumnDefinitions>
                 <ToggleButton x:Name='exp' ClickMode='Press' Focusable='False'
@@ -687,7 +687,7 @@ internal static class Ui
                 </ToggleButton>
                 <ContentPresenter x:Name='PART_Header' Grid.Column='1' ContentSource='Header' VerticalAlignment='Center'/>
               </Grid>
-            </Border>
+            </l:CutBorder>
             <ItemsPresenter x:Name='items' Margin='18,0,0,0'/>
           </StackPanel>
           <ControlTemplate.Triggers>
@@ -701,44 +701,6 @@ internal static class Ui
     </Setter>
   </Style>
 
-  <Style TargetType='TabControl'>
-    <Setter Property='FocusVisualStyle' Value='{x:Null}'/>
-    <Setter Property='Template'>
-      <Setter.Value>
-        <ControlTemplate TargetType='TabControl'>
-          <DockPanel KeyboardNavigation.TabNavigation='Local'>
-            <Border DockPanel.Dock='Top' BorderBrush='{DynamicResource CardBorder}' BorderThickness='0,0,0,1' Margin='0,0,12,12'>
-              <TabPanel IsItemsHost='True' KeyboardNavigation.TabIndex='1' Margin='0,0,0,-1'/>
-            </Border>
-            <ContentPresenter ContentSource='SelectedContent' KeyboardNavigation.TabIndex='2' KeyboardNavigation.TabNavigation='Local'/>
-          </DockPanel>
-        </ControlTemplate>
-      </Setter.Value>
-    </Setter>
-  </Style>
-  <Style TargetType='TabItem'>
-    <Setter Property='Cursor' Value='Hand'/>
-    <Setter Property='Foreground' Value='{DynamicResource Muted}'/>
-    <Setter Property='FocusVisualStyle' Value='{x:Null}'/>
-    <Setter Property='Template'>
-      <Setter.Value>
-        <ControlTemplate TargetType='TabItem'>
-          <Border x:Name='b' Background='Transparent' BorderBrush='Transparent' BorderThickness='0,0,0,2.5' Padding='11,8,11,8'>
-            <ContentPresenter ContentSource='Header' HorizontalAlignment='Center'/>
-          </Border>
-          <ControlTemplate.Triggers>
-            <Trigger Property='IsMouseOver' Value='True'><Setter Property='Foreground' Value='{DynamicResource Text}'/></Trigger>
-            <Trigger Property='IsKeyboardFocused' Value='True'><Setter TargetName='b' Property='Background' Value='{DynamicResource GhostHover}'/></Trigger>
-            <Trigger Property='IsSelected' Value='True'>
-              <Setter TargetName='b' Property='BorderBrush' Value='{DynamicResource Accent}'/>
-              <Setter Property='Foreground' Value='{DynamicResource Accent}'/>
-            </Trigger>
-          </ControlTemplate.Triggers>
-        </ControlTemplate>
-      </Setter.Value>
-    </Setter>
-  </Style>
-
   <!-- Opvallende tabbladen als knoppenbalk, voor de command-editor -->
   <Style x:Key='SegmentTabs' TargetType='TabControl'>
     <Setter Property='FocusVisualStyle' Value='{x:Null}'/>
@@ -746,8 +708,7 @@ internal static class Ui
       <Setter.Value>
         <ControlTemplate TargetType='TabControl'>
           <DockPanel KeyboardNavigation.TabNavigation='Local'>
-            <Border DockPanel.Dock='Top' Background='{DynamicResource GhostPressed}' BorderBrush='{DynamicResource InputBorder}' BorderThickness='1'
-                    CornerRadius='10' Padding='4' Margin='0,4,12,14'>
+            <Border DockPanel.Dock='Top' Margin='-4,4,8,16'>
               <UniformGrid Rows='1' IsItemsHost='True' KeyboardNavigation.TabIndex='1'/>
             </Border>
             <ContentPresenter ContentSource='SelectedContent' KeyboardNavigation.TabIndex='2' KeyboardNavigation.TabNavigation='Local'/>
@@ -763,16 +724,17 @@ internal static class Ui
     <Setter Property='Template'>
       <Setter.Value>
         <ControlTemplate TargetType='TabItem'>
-          <Border x:Name='b' Background='Transparent' BorderBrush='Transparent' BorderThickness='1.5' CornerRadius='7' Padding='6,8'>
+          <l:CutBorder x:Name='b' Background='{DynamicResource Input}' BorderBrush='{DynamicResource InputBorder}' BorderThickness='1' CornerRadius='8' Padding='6,10' Margin='4,0'>
             <ContentPresenter ContentSource='Header' HorizontalAlignment='Center'/>
-          </Border>
+          </l:CutBorder>
           <ControlTemplate.Triggers>
-            <Trigger Property='IsMouseOver' Value='True'><Setter TargetName='b' Property='Background' Value='{DynamicResource ButtonBg}'/></Trigger>
+            <Trigger Property='IsMouseOver' Value='True'><Setter TargetName='b' Property='Background' Value='{DynamicResource ButtonHover}'/></Trigger>
             <Trigger Property='IsSelected' Value='True'>
-              <Setter TargetName='b' Property='Background' Value='{DynamicResource Accent}'/>
-              <Setter Property='Foreground' Value='{DynamicResource OnAccent}'/>
+              <Setter TargetName='b' Property='Background' Value='{DynamicResource Selected}'/>
+              <Setter TargetName='b' Property='BorderBrush' Value='{DynamicResource Accent}'/>
+              <Setter TargetName='b' Property='BorderThickness' Value='1.5'/>
             </Trigger>
-            <Trigger Property='IsKeyboardFocused' Value='True'><Setter TargetName='b' Property='BorderBrush' Value='{DynamicResource AccentPressed}'/></Trigger>
+            <Trigger Property='IsKeyboardFocused' Value='True'><Setter TargetName='b' Property='BorderBrush' Value='{DynamicResource Text}'/></Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value>
@@ -780,10 +742,19 @@ internal static class Ui
   </Style>
 
   <Style TargetType='ToolTip'>
-    <Setter Property='Background' Value='{DynamicResource ToolTipBg}'/>
-    <Setter Property='Foreground' Value='White'/>
-    <Setter Property='BorderThickness' Value='0'/>
-    <Setter Property='Padding' Value='8,5'/>
+    <Setter Property='FontFamily' Value='{DynamicResource BodyFont}'/>
+    <Setter Property='FontSize' Value='12.5'/>
+    <Setter Property='Foreground' Value='{DynamicResource Text}'/>
+    <Setter Property='HasDropShadow' Value='False'/>
+    <Setter Property='Template'>
+      <Setter.Value>
+        <ControlTemplate TargetType='ToolTip'>
+          <l:CutBorder CornerRadius='6' Background='{DynamicResource Popup}' BorderBrush='{DynamicResource InputBorder}' BorderThickness='1' Padding='10,6'>
+            <ContentPresenter><ContentPresenter.Resources><Style TargetType='TextBlock'><Setter Property='TextWrapping' Value='Wrap'/><Setter Property='MaxWidth' Value='340'/></Style></ContentPresenter.Resources></ContentPresenter>
+          </l:CutBorder>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
   </Style>
-</ResourceDictionary>";
+" + Look.Xaml + "</ResourceDictionary>";
 }

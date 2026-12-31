@@ -6,7 +6,7 @@ plakken of te typen, een standaardtekst te plakken, een website te openen, een p
 *A radial menu for Windows: press a hotkey to paste commands or canned text, open websites, start programs or connect to servers over RDP. The app is available in English, German, French, Spanish and Dutch.*
 
 <!-- download -->
-**[Download Roos Works Command Wheel 1.23.0](https://github.com/roos-works/command-wheel/raw/main/updates/Roos-Works-Command-Wheel-1.23.0.exe)**
+**[Download Roos Works Command Wheel 1.24.0](https://github.com/roos-works/command-wheel/raw/main/updates/Roos-Works-Command-Wheel-1.24.0.exe)**
 
 ## Installeren
 
@@ -42,3 +42,7 @@ Dit programma is vrije software onder de [GNU General Public License versie 3](L
 aanpassen en verspreiden onder die voorwaarden. Het wordt geleverd zonder enige garantie.
 
 *This program is free software, licensed under the GNU General Public License version 3 only. It comes with no warranty.*
+
+De lettertypes Chakra Petch en Inter hebben een eigen licentie, de SIL Open Font License; zie `src/Fonts`.
+
+*The fonts Chakra Petch and Inter have their own licence, the SIL Open Font License; see `src/Fonts`.*

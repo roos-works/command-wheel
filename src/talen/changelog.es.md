@@ -1,5 +1,15 @@
 # Novedades
 
+## 1.24 (31-12-2026)
+
+**Nuevo**
+
+- Estilo de rueda **Roos Works**: azul marino con coral, bordes rectos y fuente propia. Lo eliges en Configuración › Apariencia; tu estilo actual no cambia.
+
+**Cambiado**
+
+- La configuración, el editor de comandos y las demás ventanas tienen el mismo **diseño** que Shutdown Timer y Share Manager, con un panel lateral en lugar de pestañas.
+
 ## 1.23 (31-12-2026)
 
 **Nuevo**

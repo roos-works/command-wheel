@@ -84,7 +84,7 @@ internal sealed class StartWindow : Window
         }
 
         var stage = new Grid();
-        stage.Children.Add(new Border { CornerRadius = new CornerRadius(12), Background = new LinearGradientBrush(Color.FromRgb(0x1E, 0x3A, 0x5F), Color.FromRgb(0x4A, 0x3B, 0x6B), 35) });
+        stage.Children.Add(Look.Stage());
         if (_wheel.Parent is Viewbox old) old.Child = null;
         stage.Children.Add(new Viewbox { Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly, Margin = new Thickness(12), Child = _wheel });
 

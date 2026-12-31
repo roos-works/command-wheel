@@ -79,7 +79,7 @@ internal sealed class SetupWindow : Window
         try { img.Source = AppIcon.Large(); } catch { }
         g.Children.Add(img);
         var sp = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        sp.Children.Add(new TextBlock { Text = title, FontSize = 21, FontWeight = FontWeights.SemiBold });
+        sp.Children.Add(new TextBlock { Text = title, FontFamily = Look.Heading, FontSize = 21, FontWeight = FontWeights.SemiBold });
         sp.Children.Add(new TextBlock { Text = subtitle, Foreground = Ui.Muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 3, 0, 0) });
         Grid.SetColumn(sp, 1);
         g.Children.Add(sp);
@@ -120,7 +120,7 @@ internal sealed class SetupWindow : Window
             {
                 Header(L.T("Roos Works Command Wheel installeren"), L.F($"Versie {mine} · alleen voor jouw account, zonder administratorrechten"));
                 var card = new StackPanel();
-                card.Children.Add(Ui.CardTitle(L.T("Installatie"), "📦"));
+                card.Children.Add(Ui.CardTitle(L.T("Installatie")));
                 card.Children.Add(Ui.Row(L.T("Map"), new TextBlock
                 {
                     Text = Setup.InstallDir, FontFamily = Ui.Mono, FontSize = 12, Foreground = Ui.Muted,
@@ -146,7 +146,7 @@ internal sealed class SetupWindow : Window
             {
                 Header(L.T("Update beschikbaar"), L.F($"Geïnstalleerd: versie {_installed?.ToString(3)}  →  nieuw: versie {mine}"));
                 var card = new StackPanel();
-                card.Children.Add(Ui.CardTitle(L.T("Wat er gebeurt"), "🔄"));
+                card.Children.Add(Ui.CardTitle(L.T("Wat er gebeurt")));
                 if (running) card.Children.Add(Bullet("⏹", L.T("De huidige versie draait nu en wordt automatisch afgesloten.")));
                 card.Children.Add(Bullet("📦", L.T("De geïnstalleerde versie wordt vervangen door versie ") + mine + "."));
                 card.Children.Add(Bullet("💾", L.T("Je instellingen en commands blijven bewaard.")));
@@ -179,7 +179,7 @@ internal sealed class SetupWindow : Window
             {
                 Header(L.T("Roos Works Command Wheel verwijderen"), L.F($"Versie {Setup.InstalledVersion?.ToString(3) ?? mine}"));
                 var card = new StackPanel();
-                card.Children.Add(Ui.CardTitle(L.T("Verwijderen", "programma"), "🗑"));
+                card.Children.Add(Ui.CardTitle(L.T("Verwijderen", "programma")));
                 if (running) card.Children.Add(Bullet("⏹", L.T("Roos Works Command Wheel draait nu en wordt automatisch afgesloten.")));
                 card.Children.Add(Bullet("🧹", L.T("Programma, snelkoppelingen, autostart en de registratie bij Windows worden verwijderd.")));
                 _keepSettings = new CheckBox
