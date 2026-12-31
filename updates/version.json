@@ -1,31 +1,31 @@
 {
-    "version":  "1.22.1",
-    "file":  "Roos-Works-Command-Wheel-1.22.1.exe",
-    "sha256":  "ed0ff512731fbdb4b67181acdabce4cec6ad7adc420b77ce30c928b1d3e6e2f8",
+    "version":  "1.23.0",
+    "file":  "Roos-Works-Command-Wheel-1.23.0.exe",
+    "sha256":  "73c9c4e860dcaf664d262c9633376abfa4ad6462c81c99d78528732c4ac2e6df",
     "notes":  [
-                  "Fout melden: via Instellingen of About stuur je een foutmelding naar Roos Works. Je ziet vooraf precies wat er wordt meegestuurd.",
-                  "De app stuurt bij het starten en daarna elke 24 uur een klein gebruiksbericht naar Roos Works: de versie van de app en van Windows en een willekeurig nummer. De uitleg staat bij de licentie en je gaat er eerst mee akkoord."
+                  "Bij de eerste start kies je hoe je begint: met een leeg wiel of een gevuld wiel voor jouw soort werk. Er zijn zes sets: Basis, Systeembeheer, Netwerkbeheer, Helpdesk, Kantoor en Klantenservice.",
+                  "Opnieuw beginnen… in de command-editor biedt dezelfde keuze en vervangt Resetten naar standaard. Bestaande knoppen blijven staan bij het bijwerken."
               ],
     "notesByLanguage":  {
                             "de":  [
-                                       "Fehler melden: Unter Einstellungen oder Über senden Sie einen Fehlerbericht an Roos Works. Sie sehen vorher genau, was mitgesendet wird.",
-                                       "Die App sendet beim Start und danach alle 24 Stunden eine kleine Nutzungsmeldung an Roos Works: die Version der App und von Windows und eine zufällige Nummer. Die Erklärung steht bei der Lizenz, und Sie stimmen zuerst zu."
+                                       "Beim ersten Start wählen Sie, wie Sie beginnen: mit einem leeren Rad oder einem gefüllten Rad für Ihre Tätigkeit. Es gibt sechs Sets: Basis, Systemadministration, Netzwerkadministration, Helpdesk, Büro und Kundenservice.",
+                                       "Neu beginnen… im Befehlseditor bietet dieselbe Auswahl und ersetzt die bisherige Schaltfläche zum Zurücksetzen. Vorhandene Schaltflächen bleiben beim Aktualisieren erhalten."
                                    ],
                             "en-US":  [
-                                          "Report a bug: send a bug report to Roos Works from Settings or About. You see exactly what is sent along beforehand.",
-                                          "The app sends a small usage report to Roos Works when it starts and then every 24 hours: the version of the app and of Windows, and a random number. It is explained next to the license, and you accept it first."
+                                          "On first start you choose how to begin: with an empty wheel or a filled wheel for your kind of work. There are six sets: Basic, System engineer, Network engineer, Helpdesk, Office and Customer service.",
+                                          "Start over… in the command editor offers the same choice and replaces the old reset button. Existing buttons stay as they are when you update."
                                       ],
                             "en":  [
-                                       "Report a bug: send a bug report to Roos Works from Settings or About. You see exactly what is sent along beforehand.",
-                                       "The app sends a small usage report to Roos Works when it starts and then every 24 hours: the version of the app and of Windows, and a random number. It is explained next to the licence, and you accept it first."
+                                       "On first start you choose how to begin: with an empty wheel or a filled wheel for your kind of work. There are six sets: Basic, System engineer, Network engineer, Helpdesk, Office and Customer service.",
+                                       "Start over… in the command editor offers the same choice and replaces the old reset button. Existing buttons stay as they are when you update."
                                    ],
                             "es":  [
-                                       "Informar de un error: envía un informe de error a Roos Works desde Configuración o Acerca de. Antes ves exactamente qué se envía.",
-                                       "La aplicación envía al iniciarse y después cada 24 horas un pequeño informe de uso a Roos Works: la versión de la aplicación y de Windows y un número aleatorio. La explicación está junto a la licencia y primero la aceptas."
+                                       "En el primer inicio eliges cómo empezar: con una rueda vacía o una rueda con botones para tu tipo de trabajo. Hay seis conjuntos: Básico, Administración de sistemas, Administración de redes, Soporte técnico, Oficina y Atención al cliente.",
+                                       "Empezar de nuevo… en el editor de comandos ofrece la misma elección y sustituye al antiguo botón de restablecer. Los botones existentes se conservan al actualizar."
                                    ],
                             "fr":  [
-                                       "Signaler un bug : envoyez un rapport de bug à Roos Works depuis Paramètres ou À propos. Vous voyez avant l\u0027envoi exactement ce qui est joint.",
-                                       "L\u0027application envoie au démarrage, puis toutes les 24 heures, un petit rapport d\u0027utilisation à Roos Works : la version de l\u0027application et de Windows, et un numéro aléatoire. L\u0027explication figure avec la licence et vous l\u0027acceptez d\u0027abord."
+                                       "Au premier démarrage, vous choisissez comment commencer : avec une roue vide ou une roue remplie pour votre type de travail. Il y a six jeux : Base, Administration système, Administration réseau, Support informatique, Bureau et Service client.",
+                                       "Recommencer… dans l\u0027éditeur de commandes propose le même choix et remplace l\u0027ancien bouton de réinitialisation. Les boutons existants sont conservés lors de la mise à jour."
                                    ]
                         }
 }

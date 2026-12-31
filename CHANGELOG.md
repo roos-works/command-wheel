@@ -1,5 +1,15 @@
 # What's new?
 
+## 1.23 (31-12-2026)
+
+**Nieuw**
+
+- Bij de eerste start kies je hoe je begint: met een **leeg wiel** of een **gevuld wiel** voor jouw soort werk. Er zijn zes sets: Basis, Systeembeheer, Netwerkbeheer, Helpdesk, Kantoor en Klantenservice.
+
+**Gewijzigd**
+
+- **Opnieuw beginnen…** in de command-editor biedt dezelfde keuze en vervangt Resetten naar standaard. Bestaande knoppen blijven staan bij het bijwerken.
+
 ## 1.22.1 (28-12-2026)
 
 **Nieuw**

@@ -1,5 +1,15 @@
 # Neuigkeiten
 
+## 1.23 (31-12-2026)
+
+**Neu**
+
+- Beim ersten Start wählen Sie, wie Sie beginnen: mit einem **leeren Rad** oder einem **gefüllten Rad** für Ihre Tätigkeit. Es gibt sechs Sets: Basis, Systemadministration, Netzwerkadministration, Helpdesk, Büro und Kundenservice.
+
+**Geändert**
+
+- **Neu beginnen…** im Befehlseditor bietet dieselbe Auswahl und ersetzt die bisherige Schaltfläche zum Zurücksetzen. Vorhandene Schaltflächen bleiben beim Aktualisieren erhalten.
+
 ## 1.22.1 (28-12-2026)
 
 **Neu**

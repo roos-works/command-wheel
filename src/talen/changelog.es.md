@@ -1,5 +1,15 @@
 # Novedades
 
+## 1.23 (31-12-2026)
+
+**Nuevo**
+
+- En el primer inicio eliges cómo empezar: con una **rueda vacía** o una **rueda con botones** para tu tipo de trabajo. Hay seis conjuntos: Básico, Administración de sistemas, Administración de redes, Soporte técnico, Oficina y Atención al cliente.
+
+**Cambiado**
+
+- **Empezar de nuevo…** en el editor de comandos ofrece la misma elección y sustituye al antiguo botón de restablecer. Los botones existentes se conservan al actualizar.
+
 ## 1.22.1 (28-12-2026)
 
 **Nuevo**

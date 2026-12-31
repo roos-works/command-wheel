@@ -12,7 +12,7 @@
     <StartupObject>CommandWiel.Program</StartupObject>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>wheel.ico</ApplicationIcon>
-    <Version>1.22.1</Version>
+    <Version>1.23.0</Version>
     <!-- Eén exe, zonder ingebouwde runtime (vereist .NET 8 Desktop Runtime of nieuwer) -->
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>false</SelfContained>

@@ -88,6 +88,7 @@ internal static class LanguageSelfTest
         app.InitForPreview(new AppSettings { Hotkey = "Ctrl+Alt+Shift+F22", Language = "nl" }, DefaultCommands.Create());
         app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
         app.InitForSaving();
+        StartSelfTest.Run(app, check);
         try
         {
             app.ShowSettings();

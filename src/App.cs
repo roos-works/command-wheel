@@ -116,9 +116,10 @@ internal sealed class App : Application
             Shutdown();
             return;
         }
-        ListenForExitSignal();
         if (args.Contains("--installed")) firstRun = true;
         bool updated = args.Contains("--updated");
+        bool startEmpty = ChooseFirstSet();
+        ListenForExitSignal();
 
         ReloadCommands(notify: false);
         LastUsed.Load();
@@ -149,6 +150,21 @@ internal sealed class App : Application
         WatchCommandsFile();
         StartUpdateChecks();
         UsageReporting.Start(); // hier is altijd al akkoord gegeven
+        if (startEmpty) EditCommands();
+    }
+
+    /// <summary>
+    /// Is er nog geen set, dan kiest de gebruiker er een. Zonder keuze sluiten geeft de basisset. True = de gebruiker koos een leeg wiel.
+    /// Hoort voor ListenForExitSignal: sluit een installer ons af terwijl de vraag open staat, dan mag er niets bewaard worden.
+    /// </summary>
+    internal bool ChooseFirstSet()
+    {
+        if (System.IO.File.Exists(ConfigStore.CommandsPath)) return false;
+        var start = new StartWindow(Settings);
+        start.ShowDialog();
+        try { ConfigStore.SaveCommands(start.Chosen ?? Profiles.Basic()); }
+        catch { return false; } // ReloadCommands probeert het opnieuw en meldt de fout
+        return start.Chosen?.Count == 0;
     }
 
     // ---- Updates ---------------------------------------------------------------------------

@@ -164,6 +164,8 @@ internal static class PreviewRenderer
         ShowOffscreen(uninstall);
         SaveWindow(uninstall, Path.Combine(outDir, "setup-verwijderen.png"));
 
+        RenderStart(app, outDir);
+
         // Meldingen: sluiten met wijzigingen, en van elke soort een voorbeeld
         var closing = new SettingsWindow(app);
         ShowOffscreen(closing);
@@ -200,7 +202,21 @@ internal static class PreviewRenderer
         SaveWindow(news, Path.Combine(outDir, "whats-new-donker.png"));
         SaveWindow(install, Path.Combine(outDir, "setup-installeren-donker.png"));
         SaveWindow(uninstall, Path.Combine(outDir, "setup-verwijderen-donker.png"));
+        RenderStart(app, outDir, "-donker");
         return 0;
+    }
+
+    /// <summary>De vraag bij de eerste start en dezelfde vraag vanuit de command-editor.</summary>
+    static void RenderStart(App app, string outDir, string suffix = "")
+    {
+        foreach (bool reset in new[] { false, true })
+        {
+            var w = new StartWindow(app.Settings, reset);
+            ShowOffscreen(w);
+            if (reset) SaveWindow(w, Path.Combine(outDir, $"start-opnieuw{suffix}.png"));
+            else w.TestPages(outDir, suffix);
+            w.Close();
+        }
     }
 
     static (string, Func<Window>)[] ReportingWindows() => new (string, Func<Window>)[]
@@ -255,6 +271,7 @@ internal static class PreviewRenderer
             SaveWindow(w, Shot(name));
             w.Close();
         }
+        RenderStart(app, outDir);
         string shot = "";
         Dialog.TestHook = d => { SaveWindow(d, Shot(shot)); d.Close(); };
         shot = "vraag-opslaan"; Dialog.AskSave(editor, L.T("je commands"));

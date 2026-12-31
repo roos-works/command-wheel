@@ -91,6 +91,8 @@ foreach ($k in $run.Keys) { if (-not $run[$k].WaitForExit(90000)) { $run[$k].Kil
 - Het aantal plekken geldt voor alle ringen (`AppSettings.SlotCount`). De editor heeft een eigen `Slots`, die pas bij Opslaan in de instellingen komt.
 - Startmenu en programma-iconen via `ShellThread` (eigen STA-thread), nooit op de thread van de vensters.
   Vraag daar nooit `Verbs()` op: dat laadt uitbreidingen van andere programma's en bleef hangen, waarna ook alle iconen uitbleven.
+- Kant-en-klare sets staan in `Profiles.cs` (Systeembeheer in `DefaultCommands.cs`). `StartWindow` vraagt ernaar als `commands.json` nog niet bestaat en bij
+  Opnieuw beginnen in de editor. Een leeg wiel is geldig: vul een lege set nooit vanzelf aan. `--selftest-language` test de keuze en alle sets in elke taal.
 - De index in een ring is de plek in het wiel; lege plekken zijn `CommandItem.Empty`. Gebruik de functies in `Ring` (`Config.cs`),
   niet `Insert`/`RemoveAt`, anders schuiven knoppen op.
 - Brushes in `Application.Resources` bevriezen; code gebruikt de wijzigbare `BrushMap` in `Ui.cs`. Zo werkt wisselen tussen licht en donker.

@@ -147,7 +147,7 @@ internal sealed class CommandEditorWindow : Window
     };
 
     /// <summary>Grote knop met icoon, naam en korte uitleg, voor een lege plek.</summary>
-    static Button Tile(string text, string icon, string about, bool primary)
+    internal static Button Tile(string text, string icon, string about, bool primary)
     {
         var badge = new Border
         {
@@ -276,15 +276,13 @@ internal sealed class CommandEditorWindow : Window
     UIElement BuildFooter()
     {
         var bar = new DockPanel { Margin = new Thickness(24, 12, 24, 18), LastChildFill = false };
-        var defaults = Ui.Btn(L.T("Resetten naar standaard"), "", "↺");
-        defaults.ToolTip = L.T("Vervang alles door de standaardset commands");
+        var defaults = Ui.Btn(L.T("Opnieuw beginnen…"), "", "↺");
+        defaults.ToolTip = L.T("Vervang alles door een leeg wiel of een kant-en-klare set");
         defaults.Click += (_, _) =>
         {
-            if (Dialog.Confirm(this, L.T("Resetten naar standaard?"), L.T("Alle huidige commands worden vervangen door de standaardset. Je huidige set blijft in gebruik tot je op Opslaan klikt."), L.T("Resetten"), danger: true))
-            {
-                Load(DefaultCommands.Create(), undoable: true);
-                MarkDirty();
-            }
+            var start = new StartWindow(_app.Settings, reset: true) { Owner = this };
+            start.ShowDialog();
+            if (start.Chosen is { } set) Replace(set);
         };
         DockPanel.SetDock(defaults, Dock.Left);
         bar.Children.Add(defaults);
@@ -317,6 +315,13 @@ internal sealed class CommandEditorWindow : Window
     }
 
     // ---- Model ------------------------------------------------------------------
+
+    /// <summary>Vervangt alles door een andere set; terug te halen met Ongedaan maken en pas definitief na Opslaan.</summary>
+    internal void Replace(List<CommandItem> set)
+    {
+        Load(set, undoable: true);
+        MarkDirty();
+    }
 
     /// <param name="undoable">true = de vorige indeling is met Ongedaan maken terug te halen (importeren, back-up, standaardset).</param>
     void Load(IEnumerable<CommandItem> items, bool undoable = false)

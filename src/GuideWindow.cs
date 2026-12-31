@@ -281,7 +281,7 @@ internal sealed class GuideWindow : Window
             (L.T("Per command"), L.T("Eigen sneltoets, plakmethode, plakplek, Enter en administratorrechten. Die gaan voor op de algemene instelling.")),
             (L.T("Riskant Command"), L.T("Vraagt eerst om bevestiging, ook bij rechtsklik en via een sneltoets.")),
             (L.T("Ongedaan maken"), L.T("Ctrl+Z, ook na verwijderen of importeren. Ctrl+Y: opnieuw.")),
-            (L.T("Restore"), L.T("Zet een van de laatste 20 back-ups terug. Bij elke keer opslaan wordt er een gemaakt.")),
+            (L.T("Restore"), L.T("Zet een van de laatste 20 back-ups terug. Met Opnieuw beginnen kies je een leeg wiel of een andere set.")),
             (L.T("Importeren en exporteren"), L.T("De hele set als .json-bestand, bijvoorbeeld om te delen met een collega."))),
 
         new(L.T("Invulvelden en cursor"), L.T("Voor commands waarin elke keer iets anders moet staan, zoals een computernaam."), Kind.List, null,

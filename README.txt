@@ -1,7 +1,7 @@
 ROOS WORKS COMMAND WHEEL
 ========================
-Versie : 1.22.1
-Datum  : 28-12-2026
+Versie : 1.23.0
+Datum  : 31-12-2026
 
 Radiaal selectiewiel (zoals een wapenwiel in games) dat op de achtergrond draait.
 Druk op de sneltoets, kies een command met de muis en het wordt getypt in het
@@ -9,14 +9,15 @@ laatst actieve venster, of op een plek die je aanklikt. Een knop kan ook een vas
 een website openen, een programma starten of via RDP met een server verbinden.
 
 
-WIJZIGINGEN IN DEZE VERSIE (1.22.1, Windows)
+WIJZIGINGEN IN DEZE VERSIE (1.23.0, Windows)
 --------------------------------------------
-- Fout melden: via Instellingen of About stuur je een foutmelding naar Roos Works.
-- Gebruiksberichten: de app meldt bij het starten en elke 24 uur zijn versie, de versie van
-  Windows en een willekeurig installatienummer aan Roos Works. De uitleg staat bij de licentie.
+- Eerste start: kies een leeg wiel of een gevuld wiel voor jouw soort werk (Basis, Systeembeheer,
+  Netwerkbeheer, Helpdesk, Kantoor of Klantenservice).
+- Opnieuw beginnen in de command-editor biedt dezelfde keuze.
 
 VERSIEGESCHIEDENIS
 ------------------
+1.23.0 31-12-2026 Keuze voor een leeg of gevuld wiel bij de eerste start, met zes sets.
 1.22.1 28-12-2026 Gebruiksberichten en fout melden.
 1.21.0 28-12-2026 Standaardteksten met opmaak, plek toevoegen in de command-editor.
 1.20.0 27-12-2026 RDP-knoppen, servers uit CSV, Brits en Amerikaans Engels.
@@ -29,6 +30,7 @@ VERSIEGESCHIEDENIS
 GEBRUIK
 -------
 1. Start "app\Roos Works Command Wheel.exe" en kies Installeren (of Bijwerken).
+   Bij de eerste start kies je een leeg wiel of een set voor jouw soort werk.
 2. Druk op je sneltoets, richt met de muis en klik, of druk op het nummer.
    Tandwiel in het midden = instellingen, moersleutel = commands bewerken.
    Typen annuleren: Esc (aan te passen bij Instellingen > Sneltoets).
@@ -79,7 +81,7 @@ app\Roos Works Command Wheel.exe  Het gebouwde programma (niet in Git).
 README.md                         Voorpagina op GitHub, met de downloadlink.
 updates\                          Wat de app ophaalt: version.json en de nieuwste exe.
 
-src\RoosWorksCommandWheel.csproj        Projectbestand (.NET 8, WPF), versie 1.22.1, single-file.
+src\RoosWorksCommandWheel.csproj        Projectbestand (.NET 8, WPF), versie 1.23.0, single-file.
 src\app.manifest                  DPI-instellingen en uitvoerniveau.
 src\wheel.ico                     Programma-icoon.
 src\Program.cs                    Startpunt.
@@ -94,6 +96,9 @@ src\L.cs                          Lijst van talen, taalkeuze en vertalen van tek
 src\Flags.cs                      Tekent de vlaggen in de taalkeuze.
 src\talen\*.json                  Vertalingen per taal: Nederlandse tekst en de vertaling.
 src\talen\changelog.<taal>.md     De changelog per taal; wordt ook in de exe ingebouwd.
+src\Profiles.cs                    Kant-en-klare sets knoppen per soort werk.
+src\StartWindow.cs                 Vraag bij de eerste start en bij Opnieuw beginnen.
+src\StartSelfTest.cs               Ontwikkelhulp: test daarvan, onderdeel van "--selftest-language".
 src\LanguageSelfTest.cs           Ontwikkelhulp: "--selftest-language <bestand>" (testmap).
 src\CommandSearch.cs              Zoeken in alle commands en mappen.
 src\FillIn.cs                     Invulvelden {vraag:Naam} en het venster dat de waarden vraagt.

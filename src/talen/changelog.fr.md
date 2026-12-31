@@ -1,5 +1,15 @@
 # Nouveautés
 
+## 1.23 (31-12-2026)
+
+**Nouveau**
+
+- Au premier démarrage, vous choisissez comment commencer : avec une **roue vide** ou une **roue remplie** pour votre type de travail. Il y a six jeux : Base, Administration système, Administration réseau, Support informatique, Bureau et Service client.
+
+**Modifié**
+
+- **Recommencer…** dans l'éditeur de commandes propose le même choix et remplace l'ancien bouton de réinitialisation. Les boutons existants sont conservés lors de la mise à jour.
+
 ## 1.22.1 (28-12-2026)
 
 **Nouveau**

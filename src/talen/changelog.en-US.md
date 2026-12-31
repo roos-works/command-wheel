@@ -1,5 +1,15 @@
 # What's new?
 
+## 1.23 (31-12-2026)
+
+**New**
+
+- On first start you choose how to begin: with an **empty wheel** or a **filled wheel** for your kind of work. There are six sets: Basic, System engineer, Network engineer, Helpdesk, Office and Customer service.
+
+**Changed**
+
+- **Start over…** in the command editor offers the same choice and replaces the old reset button. Existing buttons stay as they are when you update.
+
 ## 1.22.1 (28-12-2026)
 
 **New**
